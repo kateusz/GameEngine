@@ -5,5 +5,8 @@
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Editor.MainWindow"
         Title="Editor">
-    Welcome to Avalonia!
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+        <Button Click="NewProject">New Project</Button>
+        <Button Click="OpenProject">Open Project</Button>
+    </StackPanel>
 </Window>
