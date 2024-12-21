@@ -7,48 +7,46 @@
       "Components": [
         {
           "Translation": [0, 0.5, 0],
-            "Rotation": [1.57079637, 0.785398185, 0],
-            "Scale": [1, 1, 1],
+          "Rotation": [1.57079637, 0.785398185, 0],
+          "Scale": [1, 1, 1],
           "Name": "TransformComponent"
         },
         {
-            "Name": "SpriteRendererComponent",
-            "Color": [0.876447856, 0, 0.834712803, 1]
+          "Name": "SpriteRendererComponent",
+          "Color": [0.876447856, 0, 0.834712803, 1]
 
         }
       ]
     },
-{
+    {
       "Id": 101,
       "Name": "Right",
       "Components": [
         {
           "Translation": [0.351999998, 0, 0.349999994],
-        "Rotation": [0, 0.785398185, 0],
-        "Scale": [1, 1, 1],
+          "Rotation": [0, 0.785398185, 0],
+          "Scale": [1, 1, 1],
           "Name": "TransformComponent"
         },
-{
-            "Name": "SpriteRendererComponent",
-            "Color": [0.876447856, 0, 0.834712803, 1]
-
+        {
+          "Name": "SpriteRendererComponent",
+          "Color": [0.876447856, 0, 0.834712803, 1]
         }
       ]
     },
-{
+    {
       "Id": 102,
       "Name": "Left",
       "Components": [
         {
           "Translation": [-0.354999989, 0, 0.349999994],
-        "Rotation": [0, -0.785398185, 0],
-        "Scale": [1, 1, 1],
+          "Rotation": [0, -0.785398185, 0],
+          "Scale": [1, 1, 1],
           "Name": "TransformComponent"
         },
-{
-            "Name": "SpriteRendererComponent",
-            "Color": [0.876447856, 0, 0.834712803, 1]
-
+        {
+          "Name": "SpriteRendererComponent",
+          "Color": [0.876447856, 0, 0.834712803, 1]
         }
       ]
     },
@@ -58,8 +56,8 @@
       "Components": [
         {
           "Translation": [15.646223, 10.21195, 0],
-        "Rotation": [-0.404916406, 0, 0],
-        "Scale": [1, 1, 1],
+          "Rotation": [-0.404916406, 0, 0],
+          "Scale": [1, 1, 1],
           "Name": "TransformComponent"
         },
         {
