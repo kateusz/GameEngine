@@ -1,5 +1,4 @@
-﻿using System.Numerics;
-using ECS;
+﻿using ECS;
 using Editor.ComponentEditors.Core;
 using Editor.UI.Elements;
 using ImGuiNET;
