@@ -5,7 +5,9 @@ layout(location = 0) out vec4 o_Color;
 in vec2 v_TexCoord;
 
 uniform sampler2D u_HdrBuffer;
+uniform sampler2D u_BloomBlur;
 uniform float u_Exposure;
+uniform float u_BloomIntensity;
 
 vec3 AcesFitted(vec3 x)
 {
@@ -25,6 +27,7 @@ vec3 LinearToSrgb(vec3 linear)
 void main()
 {
     vec3 hdr = texture(u_HdrBuffer, v_TexCoord).rgb;
+    hdr += texture(u_BloomBlur, v_TexCoord).rgb * u_BloomIntensity;
     vec3 exposed = hdr * u_Exposure;
     vec3 mapped = AcesFitted(exposed);
     o_Color = vec4(LinearToSrgb(mapped), 1.0);
