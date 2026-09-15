@@ -9,7 +9,7 @@ A modern, component-based game engine built with C# and .NET 10, featuring a vis
 - **Entity Hierarchy** — parent/child transforms, cascade destroy, prefab subtrees, serialized relationships
 - **2D Rendering** — OpenGL pipeline with batched sprites
 - **Physics** — 2D rigid-body simulation with box/circle/edge colliders, raycast & overlap queries, and debug visualization
-- **Hot-Reloadable Scripting** — write game logic in C# and reload without restarting the editor
+- **Hot-Reloadable Scripting** — C# `IGameSystem` / `IGameComponent` under `assets/scripts/`, compiled to a GameAssembly and loaded via `ScriptEngine` without restarting the editor
 - **Audio** — OpenAL spatial audio (WAV/Ogg), per-entity sources with optional EFX (reverb, echo, low-pass)
 - **Cross-Platform** — Windows and macOS
 
