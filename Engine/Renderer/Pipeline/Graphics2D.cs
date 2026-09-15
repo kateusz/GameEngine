@@ -62,41 +62,24 @@ internal sealed class Graphics2D(
         }
     }
 
-    public void BeginScene(Camera camera, Matrix4x4 transform)
+    public void BeginScene(in SceneView view)
     {
-        if (!Matrix4x4.Invert(transform, out var viewMatrix))
-        {
-            Serilog.Log.ForContext<Graphics2D>().Error(
-                "Failed to invert camera transform matrix (M11={M11}, M22={M22}, M33={M33}, M44={M44}). Skipping scene.",
-                transform.M11, transform.M22, transform.M33, transform.M44);
-            return;
-        }
-        var viewProj = viewMatrix * camera.GetProjectionMatrix();
         _data.QuadShader.Bind();
-        _data.QuadShader.SetMat4(ViewProjectionUniform, viewProj);
+        _data.QuadShader.SetMat4(ViewProjectionUniform, view.ViewProjection);
         _data.Stats.ProgramSwitches++;
 
         _data.LineShader.Bind();
-        _data.LineShader.SetMat4(ViewProjectionUniform, viewProj);
+        _data.LineShader.SetMat4(ViewProjectionUniform, view.ViewProjection);
         _data.Stats.ProgramSwitches++;
 
         StartBatch();
     }
 
-    public void BeginScene(IViewCamera camera)
-    {
-        var viewProj = camera.GetViewProjectionMatrix();
+    public void BeginScene(Camera camera, Matrix4x4 transform) =>
+        BeginScene(Engine.Scene.Cameras.CameraViews.From(camera, transform));
 
-        _data.QuadShader.Bind();
-        _data.QuadShader.SetMat4(ViewProjectionUniform, viewProj);
-        _data.Stats.ProgramSwitches++;
-
-        _data.LineShader.Bind();
-        _data.LineShader.SetMat4(ViewProjectionUniform, viewProj);
-        _data.Stats.ProgramSwitches++;
-
-        StartBatch();
-    }
+    public void BeginScene(IViewCamera camera) =>
+        BeginScene(Engine.Scene.Cameras.CameraViews.From(camera));
 
     public void EndScene()
     {

@@ -9,10 +9,10 @@ namespace Engine.Scene.Systems;
 internal sealed class SceneRenderSystem(
     IGraphics2D graphics2D,
     ITextureFactory textureFactory,
-    IContext context,
-    IPrimaryCameraProvider cameraProvider) : ISystem
+    IContext context) : ISystem
 {
     private static readonly ILogger Logger = Log.ForContext<SceneRenderSystem>();
+    private readonly SceneCamera _scratchCamera = new();
 
     public int Priority => SystemPriorities.SceneRenderSystem;
 
@@ -23,8 +23,10 @@ internal sealed class SceneRenderSystem(
 
     public void OnUpdate(TimeSpan deltaTime)
     {
-        var camera = SceneRenderPipeline.CameraBinding.FromProvider(cameraProvider);
-        SceneRenderPipeline.RenderScene(context, graphics2D, textureFactory, camera);
+        if (!CameraQueries.TryGetPrimaryView(context, _scratchCamera, out var view))
+            return;
+
+        SceneRenderPipeline.RenderScene(context, graphics2D, textureFactory, view);
     }
 
     public void OnShutdown() { }

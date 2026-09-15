@@ -15,6 +15,8 @@ public interface IGraphics2D : IGraphics
     /// </summary>
     /// <param name="camera">The projection-only camera (typically a SceneCamera from a CameraComponent).</param>
     /// <param name="transform">The world transform of the camera entity, inverted internally to produce the view matrix.</param>
+    void BeginScene(in SceneView view);
+
     void BeginScene(Camera camera, Matrix4x4 transform);
 
     /// <summary>

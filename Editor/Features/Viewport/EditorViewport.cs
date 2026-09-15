@@ -228,9 +228,9 @@ public sealed class EditorViewport(
                 if (sceneContext.ActiveScene is { } scene)
                 {
                     scene.UpdateWorldTransforms();
-                    var camera = SceneRenderPipeline.CameraBinding.FromEditor(_editorCamera);
-                    SceneRenderPipeline.RenderScene(scene.Context, graphics2D, textureFactory, camera);
-                    RenderEditor2DOverlays(scene.Context, camera);
+                    var view = CameraViews.From(_editorCamera);
+                    SceneRenderPipeline.RenderScene(scene.Context, graphics2D, textureFactory, view);
+                    RenderEditor2DOverlays(scene.Context, view);
                 }
                 break;
             case SceneState.Play:
@@ -241,7 +241,7 @@ public sealed class EditorViewport(
         _frameBuffer.Unbind();
     }
 
-    private void RenderEditor2DOverlays(IContext context, in SceneRenderPipeline.CameraBinding camera)
+    private void RenderEditor2DOverlays(IContext context, in SceneView view)
     {
         var drawColliders = debugSettings.ShowColliderBounds && sceneContext.ActivePhysicsBodyStore is not null;
         var drawGrid3D = sceneContext.ActiveScene?.Dimension == SceneDimension.ThreeD;
@@ -250,7 +250,7 @@ public sealed class EditorViewport(
         if (!drawColliders && !drawGrid3D && !drawCameraGizmos)
             return;
 
-        SceneRenderPipeline.Begin2DScene(graphics2D, camera);
+        SceneRenderPipeline.Begin2DScene(graphics2D, view);
 
         if (drawColliders)
             PhysicsDebugDrawer.DrawColliders(context, graphics2D, sceneContext.ActivePhysicsBodyStore!, useTransformFallbackWhenNoBody: true);

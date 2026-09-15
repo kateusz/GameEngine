@@ -24,40 +24,22 @@ internal static class SceneRenderPipeline
         new(0.0f, 1.0f)
     ];
 
-    internal readonly struct CameraBinding
-    {
-        public Camera? Camera { get; init; }
-        public Matrix4x4 Transform { get; init; }
-        public IViewCamera? ViewCamera { get; init; }
-
-        public bool IsValid => ViewCamera != null || Camera != null;
-
-        public static CameraBinding FromProvider(IPrimaryCameraProvider provider) =>
-            new() { Camera = provider.Camera, Transform = provider.Transform };
-
-        public static CameraBinding FromEditor(EditorCamera camera) =>
-            new() { ViewCamera = camera };
-    }
-
     public static void RenderScene(
         IContext context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory,
-        in CameraBinding camera)
+        in SceneView view)
     {
-        RenderSpritesAndSubTextures(context, graphics2D, textureFactory, camera);
+        RenderSpritesAndSubTextures(context, graphics2D, textureFactory, view);
     }
     
     private static void RenderSpritesAndSubTextures(
         IContext context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory,
-        in CameraBinding camera)
+        in SceneView view)
     {
-        if (!camera.IsValid)
-            return;
-
-        Begin2DScene(graphics2D, camera);
+        Begin2DScene(graphics2D, view);
         RenderSpritesInternal(context, graphics2D, textureFactory);
         RenderSubTexturesInternal(context, graphics2D, textureFactory);
         graphics2D.EndScene();
@@ -117,13 +99,8 @@ internal static class SceneRenderPipeline
         }
     }
 
-    internal static void Begin2DScene(IGraphics2D graphics2D, in CameraBinding camera)
-    {
-        if (camera.ViewCamera != null)
-            graphics2D.BeginScene(camera.ViewCamera);
-        else
-            graphics2D.BeginScene(camera.Camera!, camera.Transform);
-    }
+    internal static void Begin2DScene(IGraphics2D graphics2D, in SceneView view) =>
+        graphics2D.BeginScene(view);
     internal static Vector2[] GetSubTextureTexCoords(SubTextureRendererComponent component, Texture2D texture)
     {
         if (component.TexCoordsCacheKey == SubTextureRendererComponent.ManualTexCoordsKey && component.TexCoords != null)
