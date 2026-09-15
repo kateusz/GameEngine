@@ -148,7 +148,6 @@ internal sealed class ComponentSerializerRegistry : IComponentSerializerRegistry
         Register<EdgeCollider2DComponent>();
         Register<AudioListenerComponent>();
         Register<AudioSourceComponent>();
-        RegisterSerializer(new NativeScriptComponentSerializer());
     }
 
     private static IComponentSerializer CreateJsonSerializer(Type componentType, string? name)

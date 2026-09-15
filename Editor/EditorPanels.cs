@@ -1,9 +1,5 @@
 using ECS;
-using Editor.ComponentEditors;
 using Editor.Features.Components;
-using Editor.Features.Project;
-using Editor.Features.Scene;
-using Editor.Input;
 using Editor.Panels;
 using Engine.Scene.Cameras;
 using GameComponentEditor = Editor.Features.Components.GameComponentEditor;
@@ -15,7 +11,6 @@ public class EditorPanels(
     IContentBrowserPanel contentBrowserPanel,
     RendererStatsPanel rendererStatsPanel,
     PerformanceMonitorPanel performanceMonitor,
-    ScriptComponentEditor scriptComponentEditor,
     GameComponentEditor gameComponentEditor)
 {
     public void Draw(Entity? hoveredEntity, EditorCamera camera, TimeSpan deltaTime)
@@ -25,7 +20,6 @@ public class EditorPanels(
         foreach (var panel in panels)
             panel.Draw();
 
-        scriptComponentEditor.Draw();
         gameComponentEditor.RenderPopups();
         contentBrowserPanel.RenderPopups();
 
