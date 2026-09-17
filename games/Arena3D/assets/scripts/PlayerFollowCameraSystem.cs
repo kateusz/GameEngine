@@ -13,7 +13,7 @@ namespace arena3d;
 /// Hold RMB to rotate; camera always looks at the player.
 /// </summary>
 [Register(typeof(IGameSystem))]
-public class PlayerFollowCameraSystem(IContext context, IMouseInput mouse, ICameraQueries cameraQueries) : IGameSystem
+public class PlayerFollowCameraSystem(Context context, IMouseInput mouse, ICameraQueries cameraQueries) : IGameSystem
 {
     private const float FollowDistance = 2.2f;
     private const float LookAtHeight = 0.2f;

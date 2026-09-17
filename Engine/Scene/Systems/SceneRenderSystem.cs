@@ -8,7 +8,7 @@ namespace Engine.Scene.Systems;
 internal sealed class SceneRenderSystem(
     IGraphics2D graphics2D,
     ITextureFactory textureFactory,
-    IContext context) : ISystem
+    Context context) : ISystem
 {
     public int Priority => 150;
 

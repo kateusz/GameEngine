@@ -25,7 +25,7 @@ internal static class SceneRenderPipeline
     ];
 
     public static void RenderScene(
-        IContext context,
+        Context context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory,
         in SceneView view)
@@ -34,7 +34,7 @@ internal static class SceneRenderPipeline
     }
     
     private static void RenderSpritesAndSubTextures(
-        IContext context,
+        Context context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory,
         in SceneView view)
@@ -46,7 +46,7 @@ internal static class SceneRenderPipeline
     }
 
     private static void RenderSpritesInternal(
-        IContext context,
+        Context context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory)
     {
@@ -81,7 +81,7 @@ internal static class SceneRenderPipeline
     }
 
     private static void RenderSubTexturesInternal(
-        IContext context,
+        Context context,
         IGraphics2D graphics2D,
         ITextureFactory? textureFactory)
     {

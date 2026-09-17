@@ -16,7 +16,7 @@ namespace arena3d;
 /// Pushes <see cref="RigidBody3DComponent.Velocity"/> so the player collides with 3D boxes.
 /// </summary>
 [Register(typeof(IGameSystem))]
-public class PlayerMovementSystem(IContext context, IKeyboardInput keyboard, IAudioPlayback audioPlayback) : IGameSystem
+public class PlayerMovementSystem(Context context, IKeyboardInput keyboard, IAudioPlayback audioPlayback) : IGameSystem
 {
     private const float MoveSpeed = 2.0f;
 

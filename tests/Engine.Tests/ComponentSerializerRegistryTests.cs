@@ -16,7 +16,7 @@ public class ComponentSerializerRegistryTests
     [Fact]
     public void BuiltinComponents_RoundTrip_ThroughRegistry()
     {
-        var entity = Entity.Create(1, "player");
+        var entity = new Entity(1, "player");
         entity.AddComponent(new TransformComponent());
         entity.AddComponent(new SpriteRendererComponent { TexturePath = "textures/test.png" });
 
@@ -24,7 +24,7 @@ public class ComponentSerializerRegistryTests
         _registry.SerializeEntity(entity, array, _serializerOptions.Options);
         array.Count.ShouldBe(2);
 
-        var loaded = Entity.Create(1, "player");
+        var loaded = new Entity(1, "player");
         foreach (var node in array)
             _registry.DeserializeComponent(loaded, node!.AsObject(), _serializerOptions.Options, strict: true);
 
@@ -36,7 +36,7 @@ public class ComponentSerializerRegistryTests
     [Fact]
     public void StrictDeserialize_UnknownComponent_Throws()
     {
-        var entity = Entity.Create(1, "e");
+        var entity = new Entity(1, "e");
         var json = JsonNode.Parse("""{"Name":"UnknownComponent","Value":1}""")!.AsObject();
 
         Should.Throw<InvalidSceneJsonException>(() =>
@@ -46,7 +46,7 @@ public class ComponentSerializerRegistryTests
     [Fact]
     public void LenientDeserialize_UnknownComponent_Skips()
     {
-        var entity = Entity.Create(1, "e");
+        var entity = new Entity(1, "e");
         var json = JsonNode.Parse("""{"Name":"UnknownComponent","Value":1}""")!.AsObject();
 
         _registry.DeserializeComponent(entity, json, _serializerOptions.Options, strict: false);
@@ -58,13 +58,13 @@ public class ComponentSerializerRegistryTests
     {
         _registry.Register<TestScoreComponent>();
 
-        var entity = Entity.Create(1, "player");
+        var entity = new Entity(1, "player");
         entity.AddComponent(new TestScoreComponent { Points = 42 });
 
         var array = new JsonArray();
         _registry.SerializeEntity(entity, array, _serializerOptions.Options);
 
-        var loaded = Entity.Create(1, "player");
+        var loaded = new Entity(1, "player");
         foreach (var node in array)
             _registry.DeserializeComponent(loaded, node!.AsObject(), _serializerOptions.Options, strict: true);
 
@@ -76,7 +76,7 @@ public class ComponentSerializerRegistryTests
     {
         _registry.Register<LocalScoreComponent>("ScoreComponent");
 
-        var entity = Entity.Create(2, "Game");
+        var entity = new Entity(2, "Game");
         entity.AddComponent(new StaleScoreComponent { Points = 42 });
 
         var array = new JsonArray();
@@ -85,7 +85,7 @@ public class ComponentSerializerRegistryTests
         array[0]!["Name"]!.GetValue<string>().ShouldBe("ScoreComponent");
         array[0]!["Points"]!.GetValue<int>().ShouldBe(42);
 
-        var loaded = Entity.Create(2, "Game");
+        var loaded = new Entity(2, "Game");
         _registry.DeserializeComponent(loaded, array[0]!.AsObject(), _serializerOptions.Options, strict: true);
         loaded.GetComponent<LocalScoreComponent>().Points.ShouldBe(42);
     }
