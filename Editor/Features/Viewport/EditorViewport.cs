@@ -24,7 +24,7 @@ namespace Editor.Features.Viewport;
 
 public sealed class EditorViewport(
     ISceneContext sceneContext,
-    ISceneManager sceneManager,
+    EditorSceneLoadService sceneLoadService,
     IGraphics2D graphics2D,
     ITextureFactory textureFactory,
     DebugSettings debugSettings,

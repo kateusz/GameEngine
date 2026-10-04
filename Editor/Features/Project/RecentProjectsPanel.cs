@@ -43,9 +43,7 @@ public class RecentProjectsPanel(
 
         if (ImGui.Begin("Recent Projects", ref _isOpen, windowFlags))
         {
-            if (_isLoading)
-                DrawLoadingOverlay();
-            else
+            if (!_isLoading)
             {
                 DrawRecentProjects();
                 ImGui.Separator();
@@ -53,6 +51,11 @@ public class RecentProjectsPanel(
             }
         }
         ImGui.End();
+
+        if (_isLoading)
+            LoadingOverlayDrawer.DrawFullscreen(
+                $"Loading {_loadingProjectName}...",
+                ref _loadingSpinnerRotation);
 
         if (_projectToRemove != null)
         {
@@ -216,50 +219,6 @@ public class RecentProjectsPanel(
         _loadingProjectName = Path.GetFileName(path);
         _loadingSpinnerRotation = 0.0f;
         _isLoading = true;
-    }
-
-    private void DrawLoadingOverlay()
-    {
-        var windowSize = ImGui.GetWindowSize();
-        var windowPos = ImGui.GetWindowPos();
-        var drawList = ImGui.GetWindowDrawList();
-
-        drawList.AddRectFilled(
-            windowPos,
-            windowPos + windowSize,
-            ImGui.GetColorU32(new Vector4(0.0f, 0.0f, 0.0f, 0.5f)));
-
-        var center = windowPos + windowSize * 0.5f;
-        _loadingSpinnerRotation += ImGui.GetIO().DeltaTime * 3.0f;
-
-        const float spinnerRadius = 30.0f;
-        const int segments = 12;
-        const float thickness = 4.0f;
-
-        for (var i = 0; i < segments; i++)
-        {
-            var angle = (_loadingSpinnerRotation + (i * MathF.PI * 2.0f / segments)) % (MathF.PI * 2.0f);
-            var alpha = 1.0f - (i / (float)segments);
-
-            drawList.PathArcTo(
-                center,
-                spinnerRadius,
-                angle,
-                angle + (MathF.PI * 2.0f / segments * 0.8f),
-                10);
-
-            drawList.PathStroke(
-                ImGui.GetColorU32(new Vector4(0.2f, 0.6f, 1.0f, alpha)),
-                0,
-                thickness);
-        }
-
-        var loadingText = $"Loading {_loadingProjectName}...";
-        var textSize = ImGui.CalcTextSize(loadingText);
-        drawList.AddText(
-            new Vector2(center.X - textSize.X * 0.5f, center.Y + spinnerRadius + 20),
-            ImGui.GetColorU32(new Vector4(1.0f, 1.0f, 1.0f, 1.0f)),
-            loadingText);
     }
 
     private static string GetTimeAgoString(DateTime timestamp)
