@@ -53,6 +53,9 @@ internal static class SceneRenderPipeline
         foreach (var (entity, spriteRendererComponent, transformComponent) in
                  context.View<SpriteRendererComponent, TransformComponent>())
         {
+            if (ShouldSkipForEntityVisibility(entity))
+                continue;
+
             if (spriteRendererComponent.Color.W <= 0f)
                 continue;
 
@@ -88,6 +91,9 @@ internal static class SceneRenderPipeline
         foreach (var (entity, subtextureComponent, transformComponent) in
                  context.View<SubTextureRendererComponent, TransformComponent>())
         {
+            if (ShouldSkipForEntityVisibility(entity))
+                continue;
+
             if (textureFactory == null || string.IsNullOrWhiteSpace(subtextureComponent.TexturePath))
                 continue;
 
@@ -98,6 +104,11 @@ internal static class SceneRenderPipeline
             graphics2D.DrawQuad(transform, texture, texCoords, 1.0f, Vector4.One, entity.Id);
         }
     }
+
+    private static bool ShouldSkipForEntityVisibility(Entity entity) =>
+        entity.TryGetComponent<TransformComponent>(out var transform)
+        && !transform.EffectiveVisible;
+
 
     internal static void Begin2DScene(IGraphics2D graphics2D, in SceneView view) =>
         graphics2D.BeginScene(view);
