@@ -128,6 +128,26 @@ public class EditorSelectionTests
         MultiField.SameFloat(float.NaN, float.NaN).ShouldBeFalse();
     }
 
+    [Fact]
+    public void MultiField_EntityNames_UniformAndWriteEach()
+    {
+        var a = new Entity(1, "same");
+        var b = new Entity(2, "same");
+        MultiField.Targets = [a, b];
+
+        MultiField.TryUniform(a, e => e.Name, (x, y) => x == y, out var name).ShouldBeTrue();
+        name.ShouldBe("same");
+
+        MultiField.WriteEach(a, (Entity e, string n) => e.Name = n, "renamed");
+        a.Name.ShouldBe("renamed");
+        b.Name.ShouldBe("renamed");
+
+        b.Name = "other";
+        MultiField.TryUniform(a, e => e.Name, (x, y) => x == y, out _).ShouldBeFalse();
+
+        MultiField.Targets = null;
+    }
+
     private static (EditorSelection selection, ISceneContext sceneContext)
         CreateSelection(params Entity[] entities)
     {
