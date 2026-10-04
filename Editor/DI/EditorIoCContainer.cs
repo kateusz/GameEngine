@@ -18,6 +18,7 @@ using Editor.UI.Elements;
 using Editor.UI.FieldEditors;
 using Editor.Features.Scripting;
 using Editor.Features.Viewport.Gizmos;
+using Editor.Commands;
 using Editor.Features.Application;
 using Editor.Features.Viewport;
 using Editor.Features.Viewport.Tools;
@@ -33,6 +34,8 @@ public static class EditorIoCContainer
     public static void Register(Container container)
     {
         container.Register<ShortcutManager>(Reuse.Singleton);
+        container.Register<CommandRegistry>(Reuse.Singleton);
+        container.Register<CommandPalette>(Reuse.Singleton);
         container.Register<IEditorSelection, EditorSelection>(Reuse.Singleton);
         container.Register<IEditorHistory, EditorHistory>(Reuse.Singleton);
         
@@ -45,6 +48,7 @@ public static class EditorIoCContainer
             made: Made.Of(() => EditorPreferences.Load())
         );
         container.Register<EditorSettingsUI>(Reuse.Singleton);
+        container.Register<ProjectSettingsUI>(Reuse.Singleton);
         container.Register<AudioDropTarget>(Reuse.Singleton);
         container.Register<PerformanceMonitorPanel>(Reuse.Singleton);
 
@@ -97,6 +101,7 @@ public static class EditorIoCContainer
         container.Register<PrefabDropTarget>(Reuse.Singleton);
         container.Register<NewProjectPopup>(Reuse.Singleton);
         container.Register<SceneSettingsPopup>(Reuse.Singleton);
+        container.Register<UnsavedSceneGuard>(Reuse.Singleton);
         container.Register<SceneToolbar>(Reuse.Singleton);
         container.Register<RendererStatsPanel>(Reuse.Singleton);
         container.Register<Features.Components.GameComponentEditor>(Reuse.Singleton);

@@ -26,7 +26,8 @@ public class SceneHierarchyPanel(
     IEntityContextMenu entityContextMenu,
     IEditorSelection selection,
     IEditorHistory history,
-    IEditorPreferences editorPreferences)
+    IEditorPreferences editorPreferences,
+    ISceneManager sceneManager)
     : IEditorPanel
 {
     private const string EntityDragPayload = "SCENE_HIERARCHY_ENTITY";
@@ -61,18 +62,47 @@ public class SceneHierarchyPanel(
     private readonly List<HierarchyRow> _rows = [];
     private readonly HashSet<Type> _selectedComponentTypes = [];
     private bool _isFilterActive;
+    private int? _scrollToEntityId;
 
     public void SetScene(IScene scene)
     {
         _scene = scene;
         _expandedIds.Clear();
+        _scrollToEntityId = null;
         selection.Select(null, SelectionSource.Code);
+    }
+
+    public void RequestScrollToEntity(int entityId)
+    {
+        if (!_scene.Context.Contains(entityId))
+            return;
+
+        var entity = _scene.Context.GetById(entityId);
+        for (var current = _scene.GetParent(entity); current is not null; current = _scene.GetParent(current))
+            _expandedIds.Add(current.Id);
+        _scrollToEntityId = entityId;
+    }
+
+    private void DrawCurrentSceneLabel()
+    {
+        var path = sceneManager.GetCurrentScenePath();
+        var label = path is not null
+            ? Path.GetFileNameWithoutExtension(path)
+            : string.IsNullOrWhiteSpace(_scene.Name) ? "Untitled" : _scene.Name;
+
+        ImGui.TextUnformatted($"Scene: {label}");
+        if (path is not null && ImGui.IsItemHovered())
+            ImGui.SetTooltip(path);
+
+        ImGui.Spacing();
     }
 
     public void Draw()
     {
         ImGui.SetNextWindowSize(new Vector2(250, 400), ImGuiCond.FirstUseEver);
         ImGui.Begin("Scene Hierarchy");
+
+        DrawCurrentSceneLabel();
 
         if (ButtonDrawer.DrawSmallButton("+", tooltip: "Add Entity"))
             ImGui.OpenPopup(EntityContextMenu.CreateEntityPopupId);
@@ -94,7 +124,9 @@ public class SceneHierarchyPanel(
         if (_isFilterActive)
             RenderFilterStatus();
 
+        ImGui.BeginChild("HierarchyScroll", Vector2.Zero);
         RenderEntityHierarchy();
+        ImGui.EndChild();
 
         // Explicit empty-space target for promote-to-root (not the last tree node).
         // InvisibleButton is an item, so window NoOpenOverItems menu won't fire over it —
@@ -133,6 +165,8 @@ public class SceneHierarchyPanel(
         foreach (var root in roots)
             CollectVisibleRows(_scene, root, 0, _expandedIds, filter, _rows);
 
+        ApplyPendingHierarchyScroll();
+
         var clipper = new ImGuiListClipperPtr(ImGuiNative.ImGuiListClipper_ImGuiListClipper());
         try
         {
@@ -147,6 +181,24 @@ public class SceneHierarchyPanel(
         {
             clipper.Destroy();
         }
+    }
+
+    private void ApplyPendingHierarchyScroll()
+    {
+        if (_scrollToEntityId is not int entityId)
+            return;
+
+        var index = _rows.FindIndex(r => r.Entity.Id == entityId);
+        if (index < 0)
+        {
+            _scrollToEntityId = null;
+            return;
+        }
+
+        var itemHeight = ImGui.GetTextLineHeightWithSpacing();
+        var localY = ImGui.GetCursorStartPos().Y + index * itemHeight;
+        ImGui.SetScrollFromPosY(localY, 0.25f);
+        _scrollToEntityId = null;
     }
 
     internal static void CollectVisibleRows(

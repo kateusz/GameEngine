@@ -1,3 +1,4 @@
+using Editor.Platform;
 using Editor.UI.Drawers;
 using Engine.Core;
 using Engine.Renderer.Textures;
@@ -5,12 +6,13 @@ using Engine.Renderer.Textures;
 namespace Editor.UI.Elements;
 
 /// <summary>
-/// UI element that provides drag-and-drop functionality for texture files.
-/// Allows users to drag texture files (.png, .jpg) from the content browser onto texture properties.
+/// Drag-and-drop target for texture files (.png, .jpg) from the content browser.
+/// On Windows, clicking opens a native file dialog.
 /// </summary>
 public static class TextureDropTarget
 {
     private static readonly string[] SupportedExtensions = [".png", ".jpg"];
+    private const string FileFilter = "Images (*.png;*.jpg)|*.png;*.jpg|All files (*.*)|*.*";
 
     /// <summary>
     /// Draws a drag-and-drop target button for textures.
@@ -25,12 +27,29 @@ public static class TextureDropTarget
         {
             var buttonLabel = !string.IsNullOrEmpty(currentTexturePath)
                 ? Path.GetFileName(currentTexturePath)
-                : label;
+                : FilePicker.IsAvailable ? "Open..." : "Drop texture here";
 
-            ButtonDrawer.DrawFullWidthButton(buttonLabel, () =>
+            if (ButtonDrawer.DrawFullWidthButton(buttonLabel) && FilePicker.IsAvailable)
             {
-                // Optional: Handle button click logic if needed
-            });
+                string? initial = null;
+                try
+                {
+                    initial = !string.IsNullOrEmpty(currentTexturePath)
+                        ? PathBuilder.Resolve(currentTexturePath)
+                        : PathBuilder.AssetsPath;
+                }
+                catch (InvalidOperationException)
+                {
+                    initial = Environment.CurrentDirectory;
+                }
+
+                var picked = FilePicker.PickFile("Open Texture", FileFilter, initial);
+                if (!string.IsNullOrEmpty(picked)
+                    && DragDropDrawer.HasValidExtension(picked, SupportedExtensions))
+                {
+                    onTexturePathChanged(PathBuilder.ToAssetRelativePath(picked));
+                }
+            }
 
             DragDropDrawer.HandleFileDropTarget(
                 DragDropDrawer.ContentBrowserItemPayload,

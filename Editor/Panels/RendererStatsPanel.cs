@@ -21,7 +21,9 @@ public class RendererStatsPanel(IGraphics2D graphics2D)
         
         renderPerformanceMonitor?.Invoke();
         
-        ImGui.Text("Editor Camera:");
+        ImGui.Separator();
+        
+        ImGui.Text("Editor Camera");
         ImGui.Text($"Position: ({cameraPosition.X:F2}, {cameraPosition.Y:F2}, {cameraPosition.Z:F2})");
         ImGui.Text($"Rotation: {cameraRotation:F1}°");
 

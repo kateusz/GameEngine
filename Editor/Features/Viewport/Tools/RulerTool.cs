@@ -22,7 +22,11 @@ public class RulerTool : IViewportTool
     {
     }
 
-    public void OnDeactivate() => ClearMeasurement();
+    public void OnDeactivate()
+    {
+        _isMeasuring = false;
+        _hasStartPoint = false;
+    }
 
     public void OnMouseDown(Vector2 mousePos, Vector2[] viewportBounds, IViewCamera camera)
     {
