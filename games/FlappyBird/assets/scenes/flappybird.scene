@@ -21,7 +21,9 @@
             1,
             1,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "CameraComponent",
@@ -97,7 +99,9 @@
             9.2,
             5.12,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -132,7 +136,9 @@
             3.36,
             1.12,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -167,7 +173,9 @@
             3.36,
             1.12,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -202,7 +210,9 @@
             3.36,
             1.12,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -237,7 +247,9 @@
             3.36,
             1.12,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -272,7 +284,9 @@
             0.34,
             0.24,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -307,7 +321,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -347,7 +363,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -387,7 +405,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -427,7 +447,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -467,7 +489,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -507,7 +531,9 @@
             0.52,
             3.2,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -547,7 +573,9 @@
             0.24,
             0.36,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -586,7 +614,9 @@
             0.24,
             0.36,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -625,7 +655,9 @@
             0.24,
             0.36,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -664,7 +696,9 @@
             1.84,
             2.67,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
@@ -699,7 +733,9 @@
             1.92,
             0.42,
             1
-          ]
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
         },
         {
           "Name": "SpriteRendererComponent",
