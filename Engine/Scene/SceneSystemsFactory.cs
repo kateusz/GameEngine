@@ -54,7 +54,7 @@ internal sealed class SceneSystemsFactory(
             audioSystem,
             new AnimationSystem(context, modelFactory, animators),
             new SceneRenderSystem(graphics2D, graphics3D, textureFactory, context, modelFactory,
-                vertexArrayFactory, vertexBufferFactory, indexBufferFactory, lodViewportHeight, frameBufferFactory)
+                vertexArrayFactory, vertexBufferFactory, indexBufferFactory, lodViewportHeight, frameBufferFactory, animators)
         ];
 
         foreach (var system in systems)

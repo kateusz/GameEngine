@@ -1,5 +1,6 @@
 using System.Numerics;
 using ECS;
+using Engine.Animation.Runtime;
 using Engine.Project;
 using Engine.Renderer;
 using Engine.Renderer.Meshes;
@@ -14,7 +15,8 @@ using Serilog;
 
 namespace Engine.Scene;
 
-internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IModelFactory? modelFactory)
+internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IModelFactory? modelFactory,
+    IAnimationPoseSource? animationPoseSource = null)
 {
     private static readonly ILogger Logger = Log.ForContext<SceneRenderDataBuilder>();
     private readonly HashSet<string> WarnedFailedModels = new(StringComparer.OrdinalIgnoreCase);
@@ -24,6 +26,7 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
     private readonly HashSet<int> WarnedMissingVisibilityZoneEntityIds = new();
     private bool _visibilityZonesEnabled;
     private readonly RenderSceneData _data = new();
+    private readonly Dictionary<string,AnimationPoseSnapshot> BindPoses = new(StringComparer.Ordinal);
     private enum OpaqueSurfaceKind { UnitCube, SingleSubmesh, AllSubmeshes }
     internal readonly record struct PbrFactors(float Metallic, float Roughness, float Ao);
     internal RenderSceneData Build(Context context, in SceneView view, StaticMeshCache? mergeCache = null)
@@ -47,9 +50,23 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
                 var missingIndex = !valid && model != null && renderer.MeshIndex is int index && (index < 0 || index >= model.Submeshes.Count);
                 var moving = entity.TryGetComponent<RigidBody2DComponent>(out var body) && body.BodyType is RigidBodyType.Dynamic or RigidBodyType.Kinematic;
                 var start = _data.Surfaces.Count;
+                var animatedHost = valid && kind == OpaqueSurfaceKind.AllSubmeshes && model?.AnimationData is not null;
                 if (valid && kind != OpaqueSurfaceKind.UnitCube)
                 {
-                    if (kind == OpaqueSurfaceKind.SingleSubmesh) AddSurface(model!.Submeshes[submeshIndex], renderer, world);
+                    if (animatedHost)
+                    {
+                        AnimationPoseSnapshot? snapshot=null;
+                        animationPoseSource?.TryGetPose(context,entity.Id,out snapshot);
+                        if (snapshot?.ModelGeneration!=model!.Generation)
+                        {
+                            if (!BindPoses.TryGetValue(model.Path,out snapshot) || snapshot.ModelGeneration!=model.Generation)
+                                BindPoses[model.Path]=snapshot=new(model,new AnimationPose(model.AnimationData!));
+                        }
+                        foreach (var instance in model.AnimationData!.MeshInstances)
+                            AddSurface(model.Submeshes[instance.MeshIndex],renderer,world,snapshot,instance.SkinIndex,snapshot!.Globals.Span[instance.NodeIndex]);
+                        pose=new(world,new(snapshot!.Bounds.Min,snapshot.Bounds.Max),true,snapshot.Revision,snapshot.ModelGeneration);
+                    }
+                    else if (kind == OpaqueSurfaceKind.SingleSubmesh) AddSurface(model!.Submeshes[submeshIndex], renderer, world);
                     else foreach (var mesh in model!.Submeshes) AddSurface(mesh, renderer, world);
                 }
                 Texture2D? texture = null; var textureFailed = false;
@@ -70,7 +87,7 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
                     kind == OpaqueSurfaceKind.UnitCube, renderer.Color, ResolvePbr(renderer), CombineEmissive(Vector3.Zero, renderer),
                     renderer.LodBias, texture, textureFailed, renderer.TilingFactor, start, _data.Surfaces.Count - start,
                     ObjectBounds(start, _data.Surfaces.Count),
-                    visible && !zoneCulled && valid && mergeCache is not null
+                    visible && !zoneCulled && valid && !animatedHost && mergeCache is not null
                         && mergeCache.TrackAndClassifyForMerge(entity.Id, moving, world)));
                 if (visible && valid) _data.Casters.Add((entity.Id, pose));
             }
@@ -80,17 +97,21 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
         finally { FrameModels.Clear(); }
     }
 
-    private void AddSurface(Mesh mesh, ModelRendererComponent renderer, Matrix4x4 world)
+    private void AddSurface(Mesh mesh, ModelRendererComponent renderer, Matrix4x4 world,
+        AnimationPoseSnapshot? pose = null, int? skinIndex = null, Matrix4x4? meshToModel = null)
     {
         var pbr = ResolveEffectivePbr(renderer, mesh);
         Aabb? worldBounds = null;
-        if (mesh.Bounds is { } local)
+        var localBounds=skinIndex is not null && pose is not null ? new Aabb(pose.Bounds.Min,pose.Bounds.Max) : mesh.Bounds;
+        var boundsWorld=skinIndex is null ? (meshToModel ?? Matrix4x4.Identity)*world : world;
+        if (localBounds is { } local)
         {
-            Aabb.WorldMinMax(world, local, out var min, out var max);
+            Aabb.WorldMinMax(boundsWorld, local, out var min, out var max);
             if (IsFinite(min) && IsFinite(max))
                 worldBounds = new Aabb(min, max);
         }
-        _data.Surfaces.Add(new(mesh, pbr, CombineEmissive(mesh.EmissiveFactor, renderer), worldBounds));
+        _data.Surfaces.Add(new(mesh, pbr, CombineEmissive(mesh.EmissiveFactor, renderer), worldBounds,
+            Pose:pose,SkinIndex:skinIndex,MeshToModel:meshToModel ?? Matrix4x4.Identity));
     }
 
     private static bool IsFinite(Vector3 v) =>
@@ -128,7 +149,7 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
         return ResolvePbr(renderer);
     }
 
-    internal void Release() { _data.Clear(); FrameModels.Clear(); WarnedFailedModels.Clear(); WarnedMissingVisibilityZoneEntityIds.Clear(); }
+    internal void Release() { _data.Clear(); FrameModels.Clear(); BindPoses.Clear(); WarnedFailedModels.Clear(); WarnedMissingVisibilityZoneEntityIds.Clear(); }
     internal void ReleaseFrame() => _data.Clear();
     private ResolvedFrameModel ResolveFrameModel(string assetPath, IModelFactory modelFactory)
     {

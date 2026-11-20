@@ -187,6 +187,7 @@ internal sealed partial class Graphics3D(
     public void BeginShadowCascade(Matrix4x4 lightViewProjection, int cascade)
     {
         _skinShadowViewProjection=lightViewProjection;
+        _shadowSurfaceShader=null;
         _shadowPass = true;
         _colorShader = null;
         _drawCulling = null;
@@ -220,6 +221,7 @@ internal sealed partial class Graphics3D(
         Matrix4x4 viewProjection, Vector3 lightPosition, float range)
     {
         _skinShadowViewProjection=viewProjection;
+        _shadowSurfaceShader=null;
         _skinPointLightPosition=lightPosition;
         _skinPointLightRange=range;
         if ((uint)lightIndex >= LightingMath.MaxPointLights || (uint)face >= LightingMath.PointShadowFaceCount)
@@ -641,6 +643,10 @@ internal sealed partial class Graphics3D(
 
     private void ApplyShadowSurface(IShader shader, Mesh mesh)
     {
+        if (!ReferenceEquals(_shadowSurfaceShader,shader))
+        {
+            shader.Bind(); _shadowSurfaceShader=shader;
+        }
         var cutout = mesh.AlphaCutout && mesh.HasDiffuseMap;
         shader.SetInt("u_AlphaTest", cutout ? 1 : 0);
         SetDrawCulling(!mesh.DoubleSided);

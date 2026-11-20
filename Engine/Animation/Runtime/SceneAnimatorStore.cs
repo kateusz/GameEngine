@@ -7,10 +7,13 @@ using SceneComponents.Rendering;
 
 namespace Engine.Animation.Runtime;
 
-public sealed class SceneAnimatorStore
+public sealed class SceneAnimatorStore : IAnimationPoseSource
 {
     private sealed record Entry(Entity Entity, AnimatorComponent Component, Model Model, string? ControllerPath,
-        string? StartClip, bool Autoplay, bool Loop, AnimatorInstance Instance);
+        string? StartClip, bool Autoplay, bool Loop, AnimatorInstance Instance)
+    {
+        public AnimationPoseSnapshot? Snapshot { get; set; }
+    }
     private readonly Context _context;
     private readonly Func<string, string> _resolve;
     private readonly Func<string, AnimationControllerDefinition?> _load;
@@ -63,6 +66,18 @@ public sealed class SceneAnimatorStore
     {
         if (_instances.TryGetValue(entityId, out var entry)) { instance = entry.Instance; return true; }
         instance = null!; return false;
+    }
+
+    public bool TryGetPose(Context context, int entityId, out AnimationPoseSnapshot? pose)
+    {
+        pose=null;
+        if (!ReferenceEquals(context,_context) || !_instances.TryGetValue(entityId,out var entry)
+            || !context.Contains(entityId) || !ReferenceEquals(context.GetById(entityId),entry.Entity)
+            || !entry.Entity.TryGetComponent<AnimatorComponent>(out var component) || !ReferenceEquals(component,entry.Component)) return false;
+        var evaluated=entry.Instance.Playback.Pose;
+        if (entry.Snapshot is null || entry.Snapshot.Revision!=evaluated.Revision)
+            entry.Snapshot=new(entry.Model,evaluated);
+        pose=entry.Snapshot; return true;
     }
 
     public void RemoveMissing(Context context)
