@@ -51,6 +51,19 @@ public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSetting
             editorPreferences.Save();
         }
 
+        var bloom = editorPreferences.Bloom;
+        if (ImGui.Checkbox("Bloom", ref bloom))
+        {
+            editorPreferences.Bloom = bloom;
+            editorPreferences.Save();
+        }
+
+        if (ResolutionCombo("MSAA", editorPreferences.MsaaSamples, MsaaSamples, out var samples))
+        {
+            editorPreferences.MsaaSamples = samples;
+            editorPreferences.Save();
+        }
+
         ImGui.SeparatorText("Shadows");
 
         var current = new ShadowQuality(
@@ -142,6 +155,7 @@ public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSetting
 
     private static readonly int[] SunSizes = [1024, 2048, 4096];
     private static readonly int[] PointSizes = [256, 512, 1024];
+    private static readonly int[] MsaaSamples = [0, 2, 4, 8];
 
     private void ApplyShadowQuality(ShadowQuality quality)
     {
@@ -162,7 +176,7 @@ public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSetting
 
         LayoutDrawer.DrawFormLabel(label);
         ImGui.SetNextItemWidth(600f);
-        var labels = sizes[0] + "\0" + sizes[1] + "\0" + sizes[2] + "\0";
+        var labels = string.Join("\0", sizes) + "\0";
         chosen = current;
         if (!ImGui.Combo("##" + label, ref index, labels))
             return false;

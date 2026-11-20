@@ -20,5 +20,12 @@ public class FrameBufferFactorySceneTargetTests
         ]);
         spec.AttachmentsSpec.Attachments[0].Filter.ShouldBe(FrameBufferTextureFilter.Linear);
         spec.AttachmentsSpec.Attachments[0].Wrap.ShouldBe(FrameBufferTextureWrap.ClampToEdge);
+        spec.Samples.ShouldBe(1u);
+    }
+
+    [Fact]
+    public void SceneTarget_WithSamples_CarriesTheRequestedSampleCount()
+    {
+        FrameBufferFactory.SceneTarget(64, 48, samples: 4).Samples.ShouldBe(4u);
     }
 }

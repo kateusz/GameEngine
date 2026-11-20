@@ -65,7 +65,11 @@ public sealed class EditorViewport(
     private EditorCamera _editorCamera = null!;
     private IFrameBuffer _frameBuffer = null!;
     private float _contentScale = 1.0f;
+    // Last size handed to the scene; 0,0 means "not reported yet".
+    private uint _reportedFbWidth;
+    private uint _reportedFbHeight;
     private Vector2 _lastPickMousePos = new(float.NaN);
+    private bool _hoverReadPending;
     private Vector2 _viewportSize;
     private readonly Dictionary<int, Entity> _entityById = [];
     private readonly HashSet<int> _pressedMouseButtons = [];
@@ -133,7 +137,9 @@ public sealed class EditorViewport(
         if (!sceneLoadService.IsLoading)
             RenderSceneToFramebuffer(deltaTime);
 
-        var ldr = tonemapPass.Resolve(_frameBuffer);
+        // One resolve per frame: post-processing and the outline both sample the single-sample copy.
+        var sceneSource = SceneSource();
+        var ldr = tonemapPass.Resolve(sceneSource);
         if (ldr != null)
         {
             var display = editorPreferences.Fxaa ? fxaaPass.Resolve(ldr) : ldr;
@@ -144,7 +150,7 @@ public sealed class EditorViewport(
                 var ids = selected.Count <= 64 ? stackalloc int[selected.Count] : new int[selected.Count];
                 for (var i = 0; i < selected.Count; i++)
                     ids[i] = selected[i].Id;
-                display = selectionOutlinePass.Resolve(display, _frameBuffer, ids);
+                display = selectionOutlinePass.Resolve(display, sceneSource, ids);
             }
 
             var texturePointer = ImGuiNativeTexture.FromColorAttachment(display);
@@ -155,7 +161,7 @@ public sealed class EditorViewport(
             _viewportSize = _viewportBounds[1] - _viewportBounds[0];
         }
 
-        PickHoveredEntity();
+        PickHoveredEntity(sceneSource);
 
         DragDropDrawer.HandleFileDropTarget(
             DragDropDrawer.ContentBrowserItemPayload,
@@ -327,17 +333,46 @@ public sealed class EditorViewport(
             text);
     }
 
+    /// <summary>Single-sample view of the scene target: what post-processing and picking can sample.</summary>
+    private IFrameBuffer SceneSource() => _frameBuffer.ResolveMultisampled() ?? _frameBuffer;
+
     private void ResizeFramebufferIfNeeded()
     {
+        // HiDPI: ContentScale changes when the window moves to another monitor, so re-read it
+        // every frame; picking uses the same value and would otherwise drift from the image.
+        _contentScale = contentScaleProvider.ContentScale;
         var spec = _frameBuffer.GetSpecification();
         var fbWidth = (uint)(_viewportSize.X * _contentScale);
         var fbHeight = (uint)(_viewportSize.Y * _contentScale);
-        if (_viewportSize is not { X: > 0.0f, Y: > 0.0f } ||
-            (spec.Width == fbWidth && spec.Height == fbHeight))
+        // Samples is fixed per instance, so a quality change means a new target rather than a resize.
+        var samples = (uint)System.Math.Max(1, editorPreferences.MsaaSamples);
+        if (spec.Samples != samples)
+        {
+            ResetPicking();
+            _frameBuffer.Dispose();
+            _frameBuffer = frameBufferFactory.CreateScene(
+                fbWidth > 0 ? fbWidth : spec.Width,
+                fbHeight > 0 ? fbHeight : spec.Height,
+                samples);
+        }
+        else if (_viewportSize is { X: > 0.0f, Y: > 0.0f } &&
+                 (spec.Width != fbWidth || spec.Height != fbHeight))
+        {
+            ResetPicking();
+            _frameBuffer.Resize(fbWidth, fbHeight);
+        }
+
+        if (_viewportSize is not { X: > 0.0f, Y: > 0.0f })
             return;
 
-        _frameBuffer.Resize(fbWidth, fbHeight);
         _editorCamera.SetViewportSize(_viewportSize.X, _viewportSize.Y);
+
+        // OnViewportResize walks every camera and logs; only report an actual change.
+        if (_reportedFbWidth == fbWidth && _reportedFbHeight == fbHeight)
+            return;
+
+        _reportedFbWidth = fbWidth;
+        _reportedFbHeight = fbHeight;
         sceneContext.ActiveScene?.OnViewportResize(fbWidth, fbHeight);
     }
 
@@ -353,6 +388,7 @@ public sealed class EditorViewport(
             editorPreferences.PointShadowPcf,
             editorPreferences.ShadowCascades));
         graphics3D.SetSkybox(sceneContext.ActiveScene?.Skybox);
+        tonemapPass.BloomEnabled = editorPreferences.Bloom;
         using var binding = _frameBuffer.BindScoped();
 
         var clearColor = sceneContext.ActiveScene?.BackgroundColor ?? Vector4.One;
@@ -434,37 +470,73 @@ public sealed class EditorViewport(
         return false;
     }
 
-    private void PickHoveredEntity()
+    private void PickHoveredEntity(IFrameBuffer sceneSource)
+        => PickHoveredEntity(sceneSource, ImGui.GetMousePos(), ImGui.IsMouseClicked(ImGuiMouseButton.Left));
+
+    internal void PickHoveredEntity(IFrameBuffer sceneSource, Vector2 mousePos, bool clicked)
     {
-        var mousePos = ImGui.GetMousePos();
-        // Keep last HoveredEntity when skipping ReadPixel (mouse still) — clearing first broke click-select.
+        // Drain completed copies even after their request was invalidated by leaving or clicking.
+        var ready = sceneSource.TryReadPixelAsync(out var pickedId);
+        var mx = (mousePos.X - _viewportBounds[0].X) * _contentScale;
+        var my = (mousePos.Y - _viewportBounds[0].Y) * _contentScale;
+        var physicalWidth = (int)((_viewportBounds[1].X - _viewportBounds[0].X) * _contentScale);
+        var physicalHeight = (int)((_viewportBounds[1].Y - _viewportBounds[0].Y) * _contentScale);
+
+        // Check current bounds before applying a result or returning for a stationary cursor.
+        if (!(mx >= 0 && my >= 0 && mx < physicalWidth && my < physicalHeight))
+        {
+            _hoverReadPending = false;
+            _lastPickMousePos = mousePos;
+            HoveredEntity = null;
+            return;
+        }
+
+        var mouseX = (int)mx;
+        var mouseY = physicalHeight - 1 - (int)my;
+        if (clicked)
+        {
+            // A precise click supersedes any older hover readback still in flight.
+            _hoverReadPending = false;
+            _lastPickMousePos = mousePos;
+            ApplyHovered(sceneSource.ReadPixel(1, mouseX, mouseY));
+            return;
+        }
+
+        if (ready && _hoverReadPending)
+        {
+            _hoverReadPending = false;
+            ApplyHovered(pickedId);
+        }
+
+        // Keep the last hover while stationary; a completed valid read is still consumed above.
         if (mousePos == _lastPickMousePos)
             return;
 
         _lastPickMousePos = mousePos;
+        sceneSource.BeginPixelRead(1, mouseX, mouseY);
+        _hoverReadPending = true;
+    }
+
+    private void ResetPicking()
+    {
+        _lastPickMousePos = new(float.NaN);
+        _hoverReadPending = false;
         HoveredEntity = null;
-        var mx = (mousePos.X - _viewportBounds[0].X) * _contentScale;
-        var my = (mousePos.Y - _viewportBounds[0].Y) * _contentScale;
-        var physicalWidth = (_viewportBounds[1].X - _viewportBounds[0].X) * _contentScale;
-        var physicalHeight = (_viewportBounds[1].Y - _viewportBounds[0].Y) * _contentScale;
-        my = physicalHeight - my;
+    }
 
-        var mouseX = (int)mx;
-        var mouseY = (int)my;
-
-        if (mouseX < 0 || mouseY < 0 || mouseX >= (int)physicalWidth || mouseY >= (int)physicalHeight)
-            return;
-
-        var entityId = _frameBuffer.ReadPixel(1, mouseX, mouseY);
-        Entity? entity = null;
-        if (entityId > 0)
+    private void ApplyHovered(int entityId)
+    {
+        if (entityId <= 0)
         {
-            if (!_entityById.TryGetValue(entityId, out entity))
-            {
-                entity = sceneContext.ActiveScene?.Entities.FirstOrDefault(x => x.Id == entityId);
-                if (entity is not null)
-                    _entityById[entity.Id] = entity;
-            }
+            HoveredEntity = null;
+            return;
+        }
+
+        if (!_entityById.TryGetValue(entityId, out var entity))
+        {
+            entity = sceneContext.ActiveScene?.Entities.FirstOrDefault(x => x.Id == entityId);
+            if (entity is not null)
+                _entityById[entity.Id] = entity;
         }
 
         HoveredEntity = entity;
@@ -530,6 +602,10 @@ public sealed class EditorViewport(
 
     private void RebuildEntityLookup(IScene scene)
     {
+        ResetPicking();
+        // A freshly opened scene has its own cameras that still need the current viewport size.
+        _reportedFbWidth = 0;
+        _reportedFbHeight = 0;
         _entityById.Clear();
         foreach (var entity in scene.Entities)
             _entityById[entity.Id] = entity;

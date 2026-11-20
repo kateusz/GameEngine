@@ -36,6 +36,9 @@ public sealed class TonemapPass(
         }
     }
 
+    /// <summary>Off skips the extract and blur chain and never allocates its targets.</summary>
+    public bool BloomEnabled { get; set; } = true;
+
     public IFrameBuffer? Resolve(IFrameBuffer scene)
     {
         var spec = scene.GetSpecification();
@@ -51,12 +54,13 @@ public sealed class TonemapPass(
         if (!Available || width == 0 || height == 0 || _shader == null || _triangle == null)
             return;
 
+        var savedState = rendererApi.CaptureState();
         rendererApi.SetDepthTest(false);
         rendererApi.SetBlend(false);
         rendererApi.SetFaceCulling(false);
         try
         {
-            var bloomId = Bloom(sourceTextureId, width, height);
+            var bloomId = BloomEnabled ? Bloom(sourceTextureId, width, height) : 0;
             if (dest != null)
                 dest.Bind();
             else
@@ -73,9 +77,7 @@ public sealed class TonemapPass(
         }
         finally
         {
-            rendererApi.SetDepthTest(true);
-            rendererApi.SetBlend(true);
-            rendererApi.SetFaceCulling(true);
+            rendererApi.RestoreState(savedState);
             dest?.Unbind();
         }
     }

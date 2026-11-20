@@ -127,7 +127,8 @@ internal sealed class SilkNetImGuiLayer : IImGuiLayer, IDisposable
     private static void OnConfigureIo()
     {
         var io = ImGuiNET.ImGui.GetIO();
-        io.ConfigFlags |= ImGuiConfigFlags.ViewportsEnable;
+        // No ViewportsEnable: the Silk ImGui controller has no multi-window backend,
+        // so detached windows would render into no context at all.
         io.ConfigFlags |= ImGuiConfigFlags.DockingEnable;
         io.WantSaveIniSettings = true;
 

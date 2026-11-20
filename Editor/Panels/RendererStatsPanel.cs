@@ -84,8 +84,13 @@ public class RendererStatsPanel(ISceneContext sceneContext, IGraphics2D graphics
         ImGui.Separator();
         ImGui.Text($"Directional Shadow: {(stats.DirectionalShadow ? "on" : "off")}");
         ImGui.Text($"Point Lights: {stats.PointLights} (shadow: {stats.PointShadowLights}, cache hits: {stats.PointShadowCacheHits})");
+        ImGui.Text($"CPU Prepare: {stats.PrepareCpuMs:F2} ms");
+        ImGui.Text($"CPU Scene: {stats.SceneCpuMs:F2} ms");
         ImGui.Text($"CPU Color: {stats.ColorCpuMs:F2} ms");
+        ImGui.Text($"  Collect / Mesh Flush / Merge Flush: {stats.ColorCollectCpuMs:F2} / {stats.ColorMeshFlushCpuMs:F2} / {stats.ColorMergeFlushCpuMs:F2} ms");
         ImGui.Text($"CPU Shadows: {stats.ShadowCpuMs:F2} ms");
+        ImGui.Text($"Scene Allocations: {stats.SceneAllocatedBytes / 1024.0:F1} KB");
+        ImGui.Text($"Merge Rebuilds: {stats.MergedRebuilds}");
 
         ImGui.Unindent();
     }
@@ -137,8 +142,13 @@ public class RendererStatsPanel(ISceneContext sceneContext, IGraphics2D graphics
         sb.AppendLine();
         sb.AppendLine($"Directional Shadow: {(stats.DirectionalShadow ? "on" : "off")}");
         sb.AppendLine($"Point Lights: {stats.PointLights} (shadow: {stats.PointShadowLights}, cache hits: {stats.PointShadowCacheHits})");
+        sb.AppendLine($"CPU Prepare: {stats.PrepareCpuMs:F2} ms");
+        sb.AppendLine($"CPU Scene: {stats.SceneCpuMs:F2} ms");
         sb.AppendLine($"CPU Color: {stats.ColorCpuMs:F2} ms");
+        sb.AppendLine($"  Collect / Mesh Flush / Merge Flush: {stats.ColorCollectCpuMs:F2} / {stats.ColorMeshFlushCpuMs:F2} / {stats.ColorMergeFlushCpuMs:F2} ms");
         sb.AppendLine($"CPU Shadows: {stats.ShadowCpuMs:F2} ms");
+        sb.AppendLine($"Scene Allocations: {stats.SceneAllocatedBytes / 1024.0:F1} KB");
+        sb.AppendLine($"Merge Rebuilds: {stats.MergedRebuilds}");
         return sb.ToString().TrimEnd();
     }
 }

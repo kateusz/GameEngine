@@ -19,4 +19,10 @@ public interface IFrameBufferFactory
     /// <param name="specification">Framebuffer configuration.</param>
     /// <returns>A framebuffer instance.</returns>
     IFrameBuffer Create(FrameBufferSpecification specification);
+
+    /// <summary>
+    /// Creates the scene target used by the viewport and runtime: HDR color, entity-id buffer and depth.
+    /// <paramref name="samples"/> &gt; 1 allocates multisampled attachments that must be resolved before sampling.
+    /// </summary>
+    IFrameBuffer CreateScene(uint width, uint height, uint samples = 1);
 }
