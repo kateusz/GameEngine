@@ -32,6 +32,7 @@ public sealed class AnimatorComponent : IComponent
     public void Seek(double seconds) => Enqueue(new(AnimatorCommandKind.Seek, Value: seconds));
     public void PlayClip(string clipId, bool loop = true) => Enqueue(new(AnimatorCommandKind.PlayClip, clipId, Flag: loop));
     public void CrossFadeClip(string clipId, float durationSeconds) => Enqueue(new(AnimatorCommandKind.CrossFadeClip, clipId, durationSeconds));
+    public void TransitionToState(string stateName,float durationSeconds=.2f) => Enqueue(new(AnimatorCommandKind.TransitionToState,stateName,durationSeconds));
     public void UseController(bool reset = true) => Enqueue(new(AnimatorCommandKind.UseController, Flag: reset));
 
     private void Parameter(AnimatorCommandKind kind, string name, double value)

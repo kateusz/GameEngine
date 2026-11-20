@@ -8,6 +8,15 @@ namespace Editor.Tests.Animation;
 public class AnimationGraphInteractionTests
 {
     [Fact]
+    public void ParallelOrEdgesCanEachBeSelectedByCanvasHitPath()
+    {
+        var graph=AnimationControllerDocumentTests.Graph(); var first=graph.Transitions[0];
+        var second=first with { Id=Guid.NewGuid() }; graph.Transitions.Add(second);
+        var curves=new[]{first,second}.Select(e=>(e.Id,AnimationGraphCanvas.EdgeCurve(graph,e.Id,new(172,33),new(500,33)))).ToArray();
+        foreach(var (id,curve) in curves)AnimationGraphCanvas.HitTransition(curves,curve[curve.Length/2]).ShouldBe(id);
+    }
+
+    [Fact]
     public void DropClipCreatesStateAtGraphCoordinates()
     {
         var document=new AnimationControllerDocument(new(),"unused.animcontroller"); var panel=new AnimationGraphPanel(); panel.Open(document);

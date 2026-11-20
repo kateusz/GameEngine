@@ -25,8 +25,11 @@ public sealed class AnimatedModelData
         MeshBounds = (meshBounds ?? []).ToImmutableArray();
         if (Nodes.Length is 0 or > 8192) throw new ArgumentException("Model must have 1–8192 nodes.");
         for (var i = 0; i < Nodes.Length; ++i)
+        {
             if (Nodes[i].ParentIndex < -1 || Nodes[i].ParentIndex >= i || !AnimationMatrix.IsFinite(Nodes[i].BindTransform))
                 throw new ArgumentException("Nodes must be finite and ordered parent before child.");
+            Runtime.AnimationSampler.FromMatrix(Nodes[i].BindTransform);
+        }
         if (Skins.Any(s => s.MeshIndex < 0 || !ValidNode(s.NodeIndex) || s.JointNodeIndices.Any(n => !ValidNode(n)))
             || MeshInstances.Any(m => m.MeshIndex < 0 || !ValidNode(m.NodeIndex) || m.SkinIndex is int s && (s < 0 || s >= Skins.Length))
             || Clips.Any(c => c.Channels.Any(ch => !ValidNode(ch.NodeIndex)))

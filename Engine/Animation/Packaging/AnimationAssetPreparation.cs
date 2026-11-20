@@ -40,7 +40,7 @@ public static class AnimationAssetPreparation
                         if(!RuntimeMeshReader.TryReadStamp(bytes,out var stamp) || stamp.ImporterVersion!=RuntimeMeshFormat.ImporterVersion
                             || stamp.PostProcessFlags!=RuntimeMeshFormat.AssimpPostProcessFlags || !RuntimeMeshReader.TryRead(bytes,out var decoded))
                         { errors.Add($"{relative}: invalid or outdated runtime mesh for '{definition.ModelPath}'; reimport the source model."); models[source]=null; continue; }
-                        if(File.Exists(source) && (stamp.SourceSize!=(ulong)new FileInfo(source).Length || File.GetLastWriteTimeUtc(mesh)<File.GetLastWriteTimeUtc(source)))
+                        if(File.Exists(source) && (!RuntimeMeshBuilder.SiblingStampMatchesSource(source,mesh)))
                         { errors.Add($"{relative}: stale runtime mesh for '{definition.ModelPath}'; cook model dependencies first."); models[source]=null; continue; }
                         model=decoded!.AnimationData; models[source]=model;
                     }
@@ -48,7 +48,7 @@ public static class AnimationAssetPreparation
                     var validation=AnimationControllerValidator.Validate(definition,model);
                     if(validation.Count>0)errors.AddRange(validation.Select(e=>$"{relative}: {e}")); else validated++;
                 }
-                catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+                catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or System.Text.Json.JsonException)
                 { errors.Add($"{relative}: {e.Message}"); }
             }
             cancellationToken.ThrowIfCancellationRequested();

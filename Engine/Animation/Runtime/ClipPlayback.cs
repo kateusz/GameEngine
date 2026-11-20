@@ -96,7 +96,7 @@ public sealed class ClipPlayback
     public void Tick(double deltaSeconds)
     {
         CyclesCrossedThisTick = 0;
-        if (!IsPlaying || IsPaused || _clip is null || !double.IsFinite(deltaSeconds) || deltaSeconds < 0 || Speed == 0) return;
+        if (!IsPlaying || IsPaused || _clip is null || !double.IsFinite(deltaSeconds) || deltaSeconds < 0) return;
         var advance = deltaSeconds * Speed;
         if (!double.IsFinite(advance) || !double.IsFinite(_time + advance)) return;
         _time = Advance(_clip, _time, advance, _loop, out var cycles);
@@ -104,7 +104,7 @@ public sealed class ClipPlayback
         IsCompleted = !_loop && _time >= _clip.DurationSeconds;
         if (IsBlending)
         {
-            _fadeElapsed = System.Math.Min(_fadeDuration, _fadeElapsed + advance);
+            _fadeElapsed = System.Math.Min(_fadeDuration, _fadeElapsed + deltaSeconds);
             if (_sourceClip is { } source && double.IsFinite(deltaSeconds * _sourceSpeed))
                 _sourceTime = Advance(source, _sourceTime, deltaSeconds * _sourceSpeed, _sourceLoop, out _);
         }

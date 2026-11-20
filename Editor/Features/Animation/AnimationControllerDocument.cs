@@ -13,7 +13,13 @@ internal sealed class AnimationControllerDocument
     public string Path { get; }
     public long Revision { get; private set; }
     public bool IsDirty => Fingerprint(Definition)!=_saved;
-    public AnimatedModelData? ValidationModel { get; set; }
+    private AnimatedModelData? _validationModel;
+    private string? _validatedPath;
+    public AnimatedModelData? ValidationModel
+    {
+        get => _validationModel;
+        set { _validationModel=value; _validatedPath=value is null?null:Definition.ModelPath; }
+    }
     public IReadOnlyList<string> ValidationErrors => AnimationControllerValidator.Validate(Definition,ValidationModel);
     public Dictionary<Guid,double> PreviewValues { get; }=[];
 
@@ -40,6 +46,8 @@ internal sealed class AnimationControllerDocument
     }
     public bool TrySave(out string? error)
     {
+        if(ValidationModel is null || _validatedPath!=Definition.ModelPath)
+        { error="Przed zapisem wczytaj i zweryfikuj bieżący model kontrolera."; return false; }
         var errors=ValidationErrors;
         if(errors.Count>0) { error=string.Join("\n",errors); return false; }
         if(!AnimationControllerSerializer.TrySave(Path,Definition,out error))return false;

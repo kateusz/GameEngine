@@ -9,6 +9,63 @@ namespace Engine.Tests.Animation;
 [Trait("Category", "AssetImport")]
 public class AssimpAnimationImportTests
 {
+    [Fact]
+    public void SharedGeometryPreservesDifferentSkinJointSets()
+    {
+        using var importer=new AssimpModelImporter();
+        var source=importer.ImportSource(Path.Combine(AppContext.BaseDirectory,"TestAssets","Animation","shared-two-skins.gltf"))!;
+        var data=source.AnimationData!;
+        data.Skins.Length.ShouldBe(2);
+        data.Skins.Select(s=>string.Join(",",s.JointNodeIndices)).Distinct().Count().ShouldBe(2);
+        data.MeshInstances.Where(m=>m.SkinIndex is not null).Select(m=>m.SkinIndex).Distinct().Count().ShouldBe(2);
+    }
+    [Theory]
+    [InlineData(-1f)] [InlineData(float.NaN)]
+    public void InvalidNativeWeightIsRejected(float weight)
+    {
+        WithEditedFixture(_=>{},path=>
+        {
+            var root=JsonNode.Parse(File.ReadAllText(path))!; var accessor=root["accessors"]![3]!;
+            var view=root["bufferViews"]![accessor["bufferView"]!.GetValue<int>()]!;
+            var offset=(view["byteOffset"]?.GetValue<int>()??0)+(accessor["byteOffset"]?.GetValue<int>()??0);
+            var bin=Path.Combine(Path.GetDirectoryName(path)!,"two-bones.bin"); var bytes=File.ReadAllBytes(bin);
+            BitConverter.GetBytes(weight).CopyTo(bytes,offset); File.WriteAllBytes(bin,bytes);
+            using var importer=new AssimpModelImporter(); importer.ImportSource(path).ShouldBeNull();
+        });
+    }
+
+    [Theory]
+    [InlineData(false)] [InlineData(true)]
+    public void SharedGeometryWithRigidUseAndTwoSkinsPreservesBindingsAndSource(bool binary)
+    {
+        var folder=Path.Combine(Path.GetTempPath(),"shared-skins-"+Guid.NewGuid()); Directory.CreateDirectory(folder);
+        try
+        {
+            var fixtures=Path.Combine(AppContext.BaseDirectory,"TestAssets","Animation");
+            var root=JsonNode.Parse(File.ReadAllText(Path.Combine(fixtures,"shared-two-skins.gltf")))!;
+            root["nodes"]![4]!["mesh"]=0;
+            var buffer=File.ReadAllBytes(Path.Combine(fixtures,"two-bones.bin"));
+            var path=Path.Combine(folder,binary?"test.glb":"test.gltf");
+            if(binary)
+            {
+                root["buffers"]![0]!.AsObject().Remove("uri");
+                var json=System.Text.Encoding.UTF8.GetBytes(root.ToJsonString()); var padded=(json.Length+3)&~3;
+                using var stream=File.Create(path); using var writer=new BinaryWriter(stream);
+                writer.Write(0x46546c67u); writer.Write(2u); writer.Write((uint)(28+padded+buffer.Length));
+                writer.Write((uint)padded); writer.Write(0x4e4f534au); writer.Write(json);
+                for(var i=json.Length;i<padded;i++)writer.Write((byte)32);
+                writer.Write((uint)buffer.Length); writer.Write(0x004e4942u); writer.Write(buffer);
+            }
+            else { File.WriteAllText(path,root.ToJsonString()); File.WriteAllBytes(Path.Combine(folder,"two-bones.bin"),buffer); }
+            var original=File.ReadAllBytes(path); using var importer=new AssimpModelImporter(); var source=importer.ImportSource(path)!;
+            source.ShouldNotBeNull(); var data=source.AnimationData!;
+            data.Skins.Length.ShouldBe(2); data.MeshInstances.Count(m=>m.SkinIndex is null).ShouldBe(1);
+            data.Skins.Select(s=>string.Join(",",s.JointNodeIndices)).Distinct().Count().ShouldBe(2);
+            File.ReadAllBytes(path).ShouldBe(original); Directory.GetFiles(folder,".animation-import-*").ShouldBeEmpty();
+        }
+        finally { Directory.Delete(folder,true); }
+    }
+
     [Theory]
     [InlineData("glb")]
     [InlineData("gltf")]

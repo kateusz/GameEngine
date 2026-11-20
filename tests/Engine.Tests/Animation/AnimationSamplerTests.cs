@@ -8,6 +8,18 @@ namespace Engine.Tests.Animation;
 public class AnimationSamplerTests
 {
     [Fact]
+    public void UnsupportedShearIsRejectedBeforePoseOrCook()
+    {
+        var shear=Matrix4x4.Identity; shear.M12=.5f;
+        Should.Throw<ArgumentException>(()=>new AnimatedModelData([new("shear",-1,shear)],[],[],[]));
+    }
+    [Fact]
+    public void ZeroScaleRigidNodeHasFiniteBindPose()
+    {
+        var model=new Engine.Animation.Assets.AnimatedModelData([new("root",-1,Matrix4x4.Identity),new("hidden",0,Matrix4x4.CreateScale(0))],[],[],[]);
+        var pose=new AnimationPose(model); pose.Globals.Span[1].M11.ShouldBe(0);
+    }
+    [Fact]
     public void LinearTranslationHalfSecondIsHalfway()
     {
         var data = AnimationTestModels.TwoSkins();

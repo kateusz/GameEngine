@@ -64,8 +64,8 @@ public static class AnimationSampler
 
     internal static LocalPose FromMatrix(Matrix4x4 matrix)
     {
-        if (!Matrix4x4.Decompose(matrix, out var scale, out var rotation, out var translation) || !Matrix4x4.Invert(matrix, out _))
-            throw new ArgumentException("Animation bind transform must have an invertible TRS decomposition.");
+        if (!Matrix4x4.Decompose(matrix, out var scale, out var rotation, out var translation))
+            throw new ArgumentException("Animation bind transform must have a TRS decomposition.");
         var pose = new LocalPose(translation, Quaternion.Normalize(rotation), scale);
         var rebuilt = pose.ToMatrix();
         if (!AnimationMatrix.IsFinite(rebuilt) || !Close(matrix, rebuilt)) throw new ArgumentException("Animation bind transform contains unsupported shear.");

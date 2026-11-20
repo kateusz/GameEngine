@@ -51,6 +51,15 @@ public sealed class AnimationControllerEvaluator
             };
     }
 
+    public bool TransitionToState(string name,float duration,ClipPlayback player)
+    {
+        var state=_definition.States.FirstOrDefault(s=>s.Name==name);
+        if(state is null || !float.IsFinite(duration) || duration<0)
+        { LastError=$"Unknown state or invalid fade duration: '{name}'."; return false; }
+        if(!player.CrossFade(state.ClipId,duration,state.Loop)) { LastError=player.LastError; return false; }
+        player.SetSpeed(state.Speed); CurrentStateId=state.Id; ActiveTransitionId=null; _started=true; LastError=null; return true;
+    }
+
     public void Tick(double dt, ClipPlayback player)
     {
         if (player.IsPaused || !double.IsFinite(dt) || dt < 0) return;

@@ -17,13 +17,13 @@ internal static class AnimationGraphGeometry
         }
         return false;
     }
-    public static Vector2[] Curve(Vector2 start,Vector2 end,int segments=24)
+    public static Vector2[] Curve(Vector2 start,Vector2 end,int segments=24,float lane=0)
     {
         var points=new Vector2[segments+1]; var offset=new Vector2(MathF.Max(60,MathF.Abs(end.X-start.X)*.5f),0);
         for(var i=0;i<=segments;i++)
         {
             var t=(float)i/segments; var u=1-t;
-            points[i]=u*u*u*start+3*u*u*t*(start+offset)+3*u*t*t*(end-offset)+t*t*t*end;
+            points[i]=u*u*u*start+3*u*u*t*(start+offset+new Vector2(0,lane))+3*u*t*t*(end-offset+new Vector2(0,lane))+t*t*t*end;
         }
         return points;
     }

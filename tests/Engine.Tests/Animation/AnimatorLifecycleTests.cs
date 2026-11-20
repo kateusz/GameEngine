@@ -15,6 +15,45 @@ public class AnimatorLifecycleTests
     }
 
     [Fact]
+    public void RepairingControllerFileInvalidatesCachedFailure()
+    {
+        var path=Path.GetTempFileName();
+        try
+        {
+            File.WriteAllText(path,"broken"); var context=new Context(); var entity=Character(context,1);
+            entity.GetComponent<AnimatorComponent>().ControllerPath=path; var reads=0; var model=AnimatorComponentTests.Model();
+            var store=new SceneAnimatorStore(context,p=>p,p=>
+            { reads++; if(File.ReadAllText(p)=="broken")throw new ArgumentException("broken"); return AnimationControllerTests.Graph(); });
+            store.TryGetOrCreate(entity,model,out _).ShouldBeFalse(); store.TryGetOrCreate(entity,model,out _).ShouldBeFalse(); reads.ShouldBe(1);
+            File.WriteAllText(path,"repaired"); store.TryGetOrCreate(entity,model,out _).ShouldBeTrue(); reads.ShouldBe(2);
+            store.TryGetOrCreate(entity,model,out _).ShouldBeTrue(); reads.ShouldBe(2);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void ReplacementKeepsCommandsQueuedThisTick()
+    {
+        var context=new Context(); var store=new SceneAnimatorStore(context); var entity=Character(context,1);
+        store.GetOrCreate(entity,AnimatorComponentTests.Model()).Tick(.2);
+        entity.GetComponent<AnimatorComponent>().Pause();
+        store.GetOrCreate(entity,AnimatorComponentTests.Model()).Tick(.5);
+        entity.GetComponent<AnimatorComponent>().Status.ShouldBe(AnimatorStatus.Paused);
+    }
+
+    [Fact]
+    public void InvalidControllerIsNotReadAgainUntilConfigurationChanges()
+    {
+        var context=new Context(); var reads=0;
+        var store=new SceneAnimatorStore(context,p=>p,_=> { reads++; throw new ArgumentException("broken"); });
+        var entity=Character(context,1); var c=entity.GetComponent<AnimatorComponent>(); c.ControllerPath="broken";
+        var model=AnimatorComponentTests.Model();
+        store.TryGetOrCreate(entity,model,out _).ShouldBeFalse(); store.TryGetOrCreate(entity,model,out _).ShouldBeFalse(); reads.ShouldBe(1);
+        c.ControllerPath="changed"; store.TryGetOrCreate(entity,model,out _).ShouldBeFalse(); reads.ShouldBe(2);
+        store.TryGetOrCreate(entity,AnimatorComponentTests.Model(),out _).ShouldBeFalse(); reads.ShouldBe(3);
+    }
+
+    [Fact]
     public void ReusedEntityIdHasFreshInstance()
     {
         var context=new Context(); var store=new SceneAnimatorStore(context); var model=AnimatorComponentTests.Model();

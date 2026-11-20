@@ -41,7 +41,11 @@ public sealed class AnimatorInstance
         Publish();
     }
 
-    internal void Detach() => _component.ResetRuntime();
+    internal void Detach(bool preserveCommands=false)
+    {
+        var commands=preserveCommands ? _component.PendingCommands.ToArray() : [];
+        _component.ResetRuntime(); _component.PendingCommands.AddRange(commands);
+    }
 
     private void Apply(AnimatorCommand c)
     {
@@ -76,6 +80,10 @@ public sealed class AnimatorInstance
                 success = Playback.CrossFade(c.Name!, (float)c.Value, _component.Loop);
                 if (success) { Playback.SetSpeed(1); _controllerMode = false; _running = true; }
                 break;
+            case AnimatorCommandKind.TransitionToState:
+                if(Controller is null || !Controller.TransitionToState(c.Name!, (float)c.Value,Playback))
+                { _component.LastError=Controller?.LastError ?? "No animation controller is assigned."; return; }
+                _controllerMode=true; _running=true; _component.LastError=null; return;
             case AnimatorCommandKind.UseController:
                 if (Controller is null) { _component.LastError = "No animation controller is assigned."; return; }
                 Playback.Stop(); Controller.Reset(c.Flag); _controllerMode = true; _running = true; _paused = false; success = true; break;

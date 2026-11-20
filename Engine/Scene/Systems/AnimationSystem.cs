@@ -25,7 +25,7 @@ internal sealed class AnimationSystem(Context context, IModelFactory models, Sce
             {
                 if (string.IsNullOrWhiteSpace(renderer.ModelPath)) throw new ArgumentException("Animator requires a model asset.");
                 var model = models.Create(store.Resolve(renderer.ModelPath)) ?? throw new ArgumentException("Animator model is unavailable.");
-                store.GetOrCreate(entity, model).Tick(deltaTime.TotalSeconds);
+                if(store.TryGetOrCreate(entity,model,out var instance))instance.Tick(deltaTime.TotalSeconds);
             }
             catch (Exception e) when (e is ArgumentException or IOException or InvalidOperationException or UnauthorizedAccessException)
             {
