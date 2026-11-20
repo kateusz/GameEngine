@@ -48,7 +48,7 @@ Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, W
 | Sprawdzenie | Wynik |
 |---|---|
 | Pełny build Release | Przechodzi; istniejące ostrzeżenia repozytorium pozostają widoczne w logu |
-| Engine.Tests | 883 testy, zero błędów |
+| Engine.Tests | 883 testy, zero błędów w końcowym przebiegu z wyłączoną równoległością kolekcji; uwaga poniżej |
 | Editor.Tests | 175 testów, zero błędów |
 | ECS.Tests | 54 testy, zero błędów |
 | Engine.GraphicsTests | 47 testów na rzeczywistym GL, zero błędów i pominięć |
@@ -60,6 +60,8 @@ Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, W
 | Skinning GPU | Znane przesunięcie X=0.5, picking, color/PBR, emissive, directional i point depth, zero-weight rigid fallback oraz przełączanie hostów renderowania |
 
 Uruchomienia akceptacyjne używają rzeczywistych klas Editor/Runtime, okien Silk.NET, shaderów i framebufferów. Zewnętrzny harness steruje publicznymi poleceniami edytora oraz wejściem gry i zapisuje obraz z własnego framebufferu. Jest to odbiór programowy w natywnym procesie; nie stanowi ręcznego przeklikania wszystkich gestów myszą. Matematyka drag/drop, portów, zoom i Undo ma osobne testy interakcji.
+
+W końcowym powtórzeniu równoległym wystąpił jeden błąd `BoxCollider2DComponent_SetFriction_ShouldNotBumpRevision`: wspólny statyczny licznik zmienił się z 37 na 45 podczas asercji. Setter Friction nie zwiększa licznika; inne kolekcje testów równolegle zmieniają ten sam globalny stan. Kod fizyki i ten test są niezmienione względem bazy. Wcześniejsze przebiegi równoległe przechodziły, a pełny końcowy przebieg z `<xUnit><ParallelizeTestCollections>false</ParallelizeTestCollections></xUnit>` w runsettings przeszedł 883/883. Log `final-engine-serial.log` i konfiguracja `final-serial.runsettings` są w zachowanym katalogu wykonania. Nie traktujemy nieudanego przebiegu równoległego jako zielonego wyniku.
 
 Lokalny katalog dowodów (poza repozytorium):
 
