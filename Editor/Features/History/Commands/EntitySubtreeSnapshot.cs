@@ -17,7 +17,13 @@ internal sealed class EntitySubtreeSnapshot
         _entries = entries;
     }
 
-    public static EntitySubtreeSnapshot Capture(IScene scene, Entity root)
+    public static EntitySubtreeSnapshot Capture(IScene scene, Entity root) => Capture(scene,root,false);
+
+    // Reimport uses copy-on-write for the host and only detaches children, so original objects
+    // remain untouched and can be resurrected for selection and older history commands.
+    internal static EntitySubtreeSnapshot CaptureForReimport(IScene scene,Entity root) => Capture(scene,root,true);
+
+    private static EntitySubtreeSnapshot Capture(IScene scene, Entity root,bool retainObjects)
     {
         var subtree = scene.CollectSubtree(root);
         var entries = new List<EntityBagEntry>(subtree.Count);
@@ -25,9 +31,9 @@ internal sealed class EntitySubtreeSnapshot
         foreach (var entity in subtree)
         {
             var components = entity.GetAllComponents()
-                .Select(c => c.Clone())
+                .Select(c => retainObjects ? c : c.Clone())
                 .ToList();
-            entries.Add(new EntityBagEntry(entity.Id, entity.Name, components));
+            entries.Add(new EntityBagEntry(entity.Id, entity.Name, components,retainObjects?entity:null));
         }
 
         return new EntitySubtreeSnapshot(entries);
@@ -53,12 +59,18 @@ internal sealed class EntitySubtreeSnapshot
 
         foreach (var entry in _entries)
         {
-            var clone = preserveIds ? new Entity(entry.OldId,entry.Name) : scene.CreateEntity(entry.Name);
-            if(preserveIds)scene.AddEntity(clone);
+            var original=preserveIds ? entry.Original : null;
+            var clone = preserveIds ? original ?? new Entity(entry.OldId,entry.Name) : scene.CreateEntity(entry.Name);
+            if(original is not null)
+            {
+                foreach(var component in clone.GetAllComponents().ToArray())clone.RemoveComponent(component.GetType());
+                clone.Name=entry.Name;
+            }
             idMap[entry.OldId] = clone.Id;
 
             foreach (var component in entry.Components)
-                clone.AddComponentDynamic(component.Clone());
+                clone.AddComponentDynamic(original is not null ? component : component.Clone());
+            if(preserveIds)scene.AddEntity(clone);
 
             rootClone ??= clone;
         }
@@ -82,5 +94,5 @@ internal sealed class EntitySubtreeSnapshot
         return rootClone.Id;
     }
 
-    private sealed record EntityBagEntry(int OldId, string Name, IReadOnlyList<IComponent> Components);
+    private sealed record EntityBagEntry(int OldId, string Name, IReadOnlyList<IComponent> Components,Entity? Original);
 }

@@ -15,7 +15,14 @@ public sealed class ReimportAnimatedModelCommand(IScene scene,Entity host,Model 
     public bool Execute()
     {
         if(model.AnimationData is null || !scene.Context.Contains(_hostId))return false;
-        var current=scene.Context.GetById(_hostId); _before ??=EntitySubtreeSnapshot.Capture(scene,current);
+        var current=scene.Context.GetById(_hostId); _before ??=EntitySubtreeSnapshot.CaptureForReimport(scene,current);
+        // Preserve original component instances held by older commands. Only the forward
+        // representation is edited; undo reinstates the untouched original objects.
+        var replacements=current.GetAllComponents().Select(component=>component.Clone()).ToArray();
+        foreach(var replacement in replacements)
+        {
+            current.RemoveComponent(replacement.GetType()); current.AddComponentDynamic(replacement);
+        }
         // Static imports baked the selected mesh transform and pivot into their host.
         // Remove those known import transforms before the animated asset supplies them itself.
         if(current.TryGetComponent<ModelRendererComponent>(out var renderer) && current.TryGetComponent<TransformComponent>(out var transform))
