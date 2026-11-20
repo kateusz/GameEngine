@@ -1,5 +1,7 @@
 using System.Numerics;
 using System.Text;
+using Engine.Animation.Import;
+using Engine.Animation.Assets;
 using Engine.Renderer;
 using Engine.Renderer.Models.RuntimeMesh;
 using Serilog;
@@ -24,6 +26,14 @@ internal sealed class AssimpModelImporter : IDisposable
         var textureSidecar = new ModelSourceTextureSidecar(normalizedPath);
         var submeshes = new List<SourceSubmesh>();
         ModelSceneNode? sceneGraph;
+        AnimatedModelData? animationData;
+
+        var animationErrors = AnimationSourcePolicy.Validate(normalizedPath);
+        if (animationErrors.Count > 0)
+        {
+            Logger.Warning("Unsupported animation source {Path}: {Errors}", normalizedPath, string.Join("; ", animationErrors));
+            return null;
+        }
 
         unsafe
         {
@@ -122,6 +132,12 @@ internal sealed class AssimpModelImporter : IDisposable
 
                 sceneGraph = WalkNode(scene->MRootNode, meshIndexMap, pendingLights, Matrix4x4.Identity);
                 sceneGraph = WithUnmatchedLights(sceneGraph, pendingLights);
+                animationData = AssimpAnimationExtractor.Extract(scene, meshIndexMap, submeshes);
+            }
+            catch (ArgumentException ex)
+            {
+                Logger.Warning(ex, "Invalid animation data in {Path}", normalizedPath);
+                return null;
             }
             finally
             {
@@ -130,7 +146,7 @@ internal sealed class AssimpModelImporter : IDisposable
         }
 
         var (nodes, lights) = RuntimeMeshSceneGraph.Flatten(sceneGraph);
-        return new SourceModel(submeshes, nodes, lights);
+        return new SourceModel(submeshes, nodes, lights) { AnimationData = animationData };
     }
 
     private static unsafe ModelSceneNode WalkNode(
