@@ -43,6 +43,8 @@ internal static class RuntimeMeshWriter
 
     public static byte[] Serialize(SourceModel model, RuntimeMeshStamp stamp, uint version = RuntimeMeshFormat.Version)
     {
+        if (version is < 1 or > RuntimeMeshFormat.Version || version < 3 && model.AnimationData is not null)
+            throw new ArgumentException("This mesh version cannot encode the supplied animation data.");
         var body = new List<byte>(capacity: 4096);
         Align8(body);
 
@@ -60,6 +62,15 @@ internal static class RuntimeMeshWriter
         foreach (var light in model.Lights)
             WriteLightRecord(body, light);
 
+        var animation = version >= 3 ? RuntimeMeshAnimationCodec.Encode(model) : [];
+        var animationOffset = 0;
+        if (animation.Length > 0)
+        {
+            Align8(body);
+            animationOffset = RuntimeMeshFormat.HeaderSize + body.Count;
+            body.AddRange(animation);
+        }
+
         var fileSize = RuntimeMeshFormat.HeaderSize + body.Count;
         var file = new byte[fileSize];
         WriteHeader(
@@ -73,6 +84,11 @@ internal static class RuntimeMeshWriter
             meshOffset: model.Submeshes.Count == 0 ? 0UL : (ulong)(RuntimeMeshFormat.HeaderSize + meshOffset),
             nodeOffset: model.Nodes.Count == 0 ? 0UL : (ulong)(RuntimeMeshFormat.HeaderSize + nodeOffset),
             lightOffset: model.Lights.Count == 0 ? 0UL : (ulong)(RuntimeMeshFormat.HeaderSize + lightOffset));
+        if (version >= 3)
+        {
+            BinaryPrimitives.WriteUInt64LittleEndian(file.AsSpan(116), (ulong)animationOffset);
+            BinaryPrimitives.WriteUInt32LittleEndian(file.AsSpan(124), (uint)animation.Length);
+        }
         body.CopyTo(file, RuntimeMeshFormat.HeaderSize);
         return file;
     }
