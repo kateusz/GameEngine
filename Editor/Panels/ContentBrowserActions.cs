@@ -9,9 +9,16 @@ namespace Editor.Panels;
 public class ContentBrowserActions(
     IProjectContext projectContext,
     GameScriptWorkspace scriptWorkspace,
-    IGameComponentFactory gameComponentFactory)
+    IGameComponentFactory gameComponentFactory,
+    global::Editor.Features.Animation.AnimationAssetSession? animationAssets=null)
 {
     private static readonly ILogger Logger = Log.ForContext<ContentBrowserActions>();
+    public void CreateAnimationController(string relativeModelPath,string directory)
+    {
+        var name=Path.GetFileNameWithoutExtension(relativeModelPath); var path=Path.Combine(directory,name+".animcontroller"); var suffix=1;
+        while(File.Exists(path))path=Path.Combine(directory,name+"-"+suffix+++".animcontroller");
+        animationAssets?.CreateForModel(relativeModelPath,path);
+    }
 
     public async Task<(bool Success, string? Error)> CreateSystemAsync(string baseName)
     {

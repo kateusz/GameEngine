@@ -17,7 +17,7 @@ namespace Editor.Tests.History;
 
 public class SpawnModelEntityCommandTests
 {
-    private static IScene CreateScene()
+    internal static IScene CreateScene()
     {
         var systemsFactory = Substitute.For<ISceneSystemsFactory>();
         systemsFactory.PopulateSystemManager(

@@ -25,6 +25,8 @@ public class ContentBrowserPanel : IDisposable
     private readonly AssetThumbnailCache _thumbnails;
     private readonly IProjectContext _projectContext;
     private readonly ContentBrowserActions _actions;
+    private readonly global::Editor.Features.Animation.AnimationAssetSession? _animationAssets;
+    private readonly AssetBrowserDialog? _assetBrowser;
     private string _assetPath;
     private string _currentDirectory;
     private Texture2D _directoryIcon = null!;
@@ -48,12 +50,14 @@ public class ContentBrowserPanel : IDisposable
         ITextureFactory textureFactory,
         AssetThumbnailCache thumbnails,
         IProjectContext projectContext,
-        ContentBrowserActions actions)
+        ContentBrowserActions actions,
+        global::Editor.Features.Animation.AnimationAssetSession? animationAssets=null,AssetBrowserDialog? assetBrowser=null)
     {
         _textureFactory = textureFactory;
         _thumbnails = thumbnails;
         _projectContext = projectContext;
         _actions = actions;
+        _animationAssets=animationAssets; _assetBrowser=assetBrowser;
         _currentDirectory = Environment.CurrentDirectory;
         _assetPath = Path.Combine(_currentDirectory, "assets");
         _currentDirectory = _assetPath;
@@ -149,6 +153,11 @@ public class ContentBrowserPanel : IDisposable
                 BeginCreateAsset(CreateAssetKind.Component);
             if (ImGui.MenuItem("Add System", enabled: canCreate))
                 BeginCreateAsset(CreateAssetKind.System);
+            if(ImGui.MenuItem("Nowy kontroler animacji...",enabled:_projectContext.Root is not null && _assetBrowser is not null))
+            {
+                var target=directoryPath;
+                _assetBrowser!.Open(AssetKind.Model,path=> { if(path is not null)_actions.CreateAnimationController(path,target); });
+            }
             ImGui.EndPopup();
         }
 
@@ -368,19 +377,24 @@ public class ContentBrowserPanel : IDisposable
                 relativePath,
                 () => RenderDragDropPreview(filenameString, icon, isImage, isDirectory));
 
-            if (OperatingSystem.IsWindows() && ImGui.BeginPopupContextItem($"ItemCtx##{entry}"))
+            if (ImGui.BeginPopupContextItem($"ItemCtx##{entry}"))
             {
-                if (ImGui.MenuItem("Show in Explorer"))
+                if (OperatingSystem.IsWindows() && ImGui.MenuItem("Show in Explorer"))
                     ShowInExplorer(info.FullName);
                 if (ImGui.MenuItem("Edit"))
-                    Edit(info.FullName);
+                {
+                    if(Path.GetExtension(info.FullName).Equals(".animcontroller",StringComparison.OrdinalIgnoreCase))_animationAssets?.Open(info.FullName);
+                    else Edit(info.FullName);
+                }
+                if(!isDirectory && AssetKind.Model.Extensions.Contains(Path.GetExtension(info.FullName).ToLowerInvariant()) && ImGui.MenuItem("Utwórz kontroler animacji"))
+                    _actions.CreateAnimationController(relativePath,_currentDirectory);
                 ImGui.EndPopup();
             }
 
-            if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left) &&
-                !File.Exists(info.FullName))
+            if (ImGui.IsItemHovered() && ImGui.IsMouseDoubleClicked(ImGuiMouseButton.Left))
             {
-                NavigateTo(info.FullName);
+                if(isDirectory)NavigateTo(info.FullName);
+                else if(Path.GetExtension(info.FullName).Equals(".animcontroller",StringComparison.OrdinalIgnoreCase))_animationAssets?.Open(info.FullName);
             }
 
             ImGui.TextWrapped(filenameString);
