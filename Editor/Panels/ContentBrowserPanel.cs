@@ -121,7 +121,16 @@ public class ContentBrowserPanel : IDisposable
         if (_pendingTreeExpand && isAncestor && subdirectories.Length > 0)
             ImGui.SetNextItemOpen(true, ImGuiCond.Always);
         
-        var opened = ImGui.TreeNodeEx($"{dirName}##{directoryPath}", flags);
+        var iconSize = ImGui.GetTextLineHeight();
+        var iconPadding = new string(' ', (int)MathF.Ceiling((iconSize + 4f) / ImGui.CalcTextSize(" ").X));
+        var opened = ImGui.TreeNodeEx($"{iconPadding}{dirName}##{directoryPath}", flags);
+        var rowMin = ImGui.GetItemRectMin();
+        var rowMax = ImGui.GetItemRectMax();
+        var iconMin = new Vector2(rowMin.X + ImGui.GetTreeNodeToLabelSpacing(),
+            rowMin.Y + (rowMax.Y - rowMin.Y - iconSize) * 0.5f);
+        var directoryIcon = _folderIconCache.GetValueOrDefault(dirName.ToLowerInvariant(), _directoryIcon);
+        ImGui.GetWindowDrawList().AddImage(ImGuiNativeTexture.From(directoryIcon),
+            iconMin, iconMin + new Vector2(iconSize), new Vector2(0, 1), new Vector2(1, 0));
 
         if (ImGui.IsItemClicked())
             NavigateTo(directoryPath);
@@ -422,8 +431,21 @@ public class ContentBrowserPanel : IDisposable
                 return (cached, true);
 
             RequestThumbnail(entry);
-            return (_fileIcon, true);
+            return (_folderIconCache["textures"], true);
         }
+
+        var category = Path.GetExtension(info.Name).ToLowerInvariant() switch
+        {
+            ".glb" or ".gltf" or ".fbx" => "models",
+            ".scene" => "scenes",
+            ".prefab" => "prefabs",
+            ".cs" => "scripts",
+            ".wav" or ".ogg" => "sounds",
+            ".anim" or ".animation" => "animations",
+            _ => null
+        };
+        if (category is not null && _folderIconCache.TryGetValue(category, out var assetIcon))
+            return (assetIcon, false);
 
         return (_fileIcon, false);
     }
