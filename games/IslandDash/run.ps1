@@ -19,7 +19,7 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 # Cook into source assets first so editor Play and the staged Runtime share the same siblings.
 $rid = if ($env:PROCESSOR_ARCHITECTURE -eq "ARM64") { "win-arm64" } else { "win-x64" }
 $env:PATH = "$CookOut\runtimes\$rid\native;$env:PATH"
-dotnet "$CookOut\MeshCook.dll" "$GameDir\assets\models"
+dotnet "$CookOut\MeshCook.dll" "$GameDir\assets\models" --project-root "$GameDir"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
 Copy-Item "$GameOut\GameAssembly.dll", "$GameOut\GameAssembly.pdb", "$GameDir\game.config.json" $Stage -Force

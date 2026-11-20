@@ -23,6 +23,17 @@ public class GamePublisherValidationTests : IDisposable
     }
 
     [Fact]
+    public async Task InvalidUnreferencedControllerStopsPublishAndPreservesOutput()
+    {
+        var root=Path.Combine(_tempRoot,"animation-project"); Directory.CreateDirectory(Path.Combine(root,"assets","scripts")); Directory.CreateDirectory(Path.Combine(root,"assets","scenes"));
+        File.WriteAllText(Path.Combine(root,"assets","scenes","Main.scene"),"{}"); File.WriteAllText(Path.Combine(root,"assets","broken.animcontroller"),"{}");
+        var output=Path.Combine(_tempRoot,"previous-output"); Directory.CreateDirectory(output); File.WriteAllText(Path.Combine(output,"keep.txt"),"previous build");
+        var result=await new GamePublisher(CreateProjectContext(root)).PublishAsync(new PublishSettings { OutputPath=output,RuntimeIdentifier="win-x64",Configuration="Release" },
+            new GameConfiguration { StartupScenePath="assets/scenes/Main.scene",GameAssemblyPath="GameAssembly.dll",GameTitle="AnimationTest" });
+        result.Success.ShouldBeFalse(); result.ErrorMessage!.ShouldContain("broken.animcontroller"); File.ReadAllText(Path.Combine(output,"keep.txt")).ShouldBe("previous build");
+    }
+
+    [Fact]
     public async Task PublishAsync_FailsForUnknownRuntimeIdentifier()
     {
         var projectRoot = Path.Combine(_tempRoot, "project");

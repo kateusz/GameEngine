@@ -45,6 +45,10 @@ public partial class GamePublisher(IProjectContext projectContext)
             if (!assetsDirValidation.Success)
                 return assetsDirValidation;
 
+            progress?.Report("Preparing animation controller dependencies...");
+            var animationAssets=Engine.Animation.Packaging.AnimationAssetPreparation.Prepare(projectContext.Root,true,cancellationToken);
+            if(!animationAssets.Success)return PublishResult.Failed(string.Join("\n",animationAssets.Errors));
+
             progress?.Report("Preparing build directory...");
             Logger.Information("Starting publish with settings: OutputPath={OutputPath}, Runtime={Runtime}",
                 settings.OutputPath, settings.RuntimeIdentifier);
@@ -120,6 +124,7 @@ public partial class GamePublisher(IProjectContext projectContext)
             Logger.Information("Published build validation passed");
 
             progress?.Report("Finalizing build...");
+            cancellationToken.ThrowIfCancellationRequested();
             var finalizeResult = FinalizeBuild(tempOutputPath, outputPath);
             if (!finalizeResult.Success)
                 return finalizeResult;
