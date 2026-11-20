@@ -38,7 +38,7 @@ public class AnimationPreviewSessionTests
     public void PauseFreezesControllerTransitionAndBlend()
     {
         var a=Guid.NewGuid(); var b=Guid.NewGuid(); var speed=Guid.NewGuid(); var model=Model();
-        var graph=new AnimationControllerDefinition { ModelPath=model.Path,EntryStateId=a,
+        var graph=new AnimationControllerDefinition { ModelPath="assets/character.glb",EntryStateId=a,
             States=[new(a,"Stand","idle"),new(b,"Move","walk")],Parameters=[new(speed,"velocity",AnimationParameterType.Float)],
             Transitions=[new(Guid.NewGuid(),a,b,[new(speed,AnimationComparison.Greater,.1)],DurationSeconds:.4f)] };
         using var preview=new AnimationPreviewSession(); preview.Open(model,graph); preview.Play(); preview.SetFloat("velocity",1);

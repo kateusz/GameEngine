@@ -27,7 +27,7 @@ internal sealed class AnimationPreviewSession : IDisposable
     public void Open(Model model,AnimationControllerDefinition? controller)
     {
         Store?.Clear(); Context.Clear(); Model=model; IsClosed=false;
-        Store=new(Context,p=>p,_=>controller);
+        Store=new(Context,p=>p==controller?.ModelPath ? model.Path : p,_=>controller);
         _component=new() { Autoplay=false,ControllerPath=controller is null?null:"preview.animcontroller",StartClipId=model.AnimationData?.Clips.FirstOrDefault()?.Id };
         var entity=new Entity(1,"Podgląd"); entity.AddComponent(new TransformComponent()); entity.AddComponent(_component);
         entity.AddComponent(new ModelRendererComponent { ModelPath=model.Path }); Context.Register(entity);
