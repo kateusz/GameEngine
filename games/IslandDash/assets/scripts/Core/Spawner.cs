@@ -68,6 +68,7 @@ public static class Spawner
             Phase = GameMath.Hash01(owner.Id) * MathF.Tau
         };
         owner.AddComponent(animator);
+        if(driver==AnimationDriverKind.Player)PlayerSkeletalAnimation.Attach(context,owner,visual);
         return animator;
     }
 

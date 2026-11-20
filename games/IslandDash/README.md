@@ -69,7 +69,9 @@ games/IslandDash/
   tools/MeshCook/           writes the .mesh files the runtime loads
 ```
 
-Gameplay code is under `assets/scripts/` and is the same source the editor compiles into the game assembly. `ProceduralAnimatorComponent` plus `IAnimationDriver` is the animation front end: gameplay only sets parameters and fires events (`Jump`, `Land`, `Die`, `Pop`, ...). Swap a driver in `AnimationDrivers` to hand-animate or to plug in skeletal animation later; gameplay code does not change.
+Gameplay code is under `assets/scripts/` and is the same source the editor compiles into the game assembly. The player visual has an `AnimatorComponent` using `assets/animations/player.animcontroller`. `PlayerSkeletalAnimation` sends Speed, Grounded, VerticalSpeed and Dead through the public component API; the controller selects Ooli idle/walk/jump/fall/die clips. The engine advances the skeleton once per update. `ProceduralAnimatorComponent` retains whole-model facing, spin, blink and respawn; other object drivers remain procedural. Pause/Resume and respawn reset use the same public Animator transport API.
+
+Open the controller from the editor Content Browser to edit states, parameters and transitions, or preview real clips independently of the game. Both run scripts validate all controllers and prepare their `.mesh` dependencies before staging.
 
 ## Level kit
 

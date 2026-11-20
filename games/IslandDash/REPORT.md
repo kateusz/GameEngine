@@ -23,7 +23,7 @@ Filled in game code, not in the engine:
 | Gap | What the game does instead |
 | --- | --- |
 | No 3D physics. Box2D is 2D only, and a 2D body cannot carry this game. | `ColliderComponent` plus `Collision`: swept AABB, depenetration, camera ray. |
-| No skeletal animation, and the mesh path ignores skinning. | `ProceduralAnimator` / `IAnimationDriver`. |
+| Player body animation now uses engine skinning. | `PlayerSkeletalAnimation` drives a reusable `.animcontroller`; procedural facing/spin/blink/respawn remain on the visual entity. |
 | No runtime UI or font. ImGui is editor-only, and sprites are drawn before the 3D pass, so they cannot sit on top of the level. | Emissive cubes for text and small models for icons, placed in front of the camera each frame. |
 | No gamepad or rebinding service. | Keyboard and mouse only, in `GameInput`. |
 | No way for a script to spawn an entity. Scripts only receive the ECS `Context`. | `Spawner` allocates ids from 1,000,000 up and registers the entity. |
@@ -53,10 +53,10 @@ Two, both required for the standalone player to draw a frame on this Mesa driver
 
 The drivers are the list (`AnimationDrivers.For`). In order of how much it shows:
 
-1. Player run: legs and arms, instead of the whole-body bob and waddle.
-2. Player jump, double jump, and landing squash. The events `Jump`, `AirJump`, and `Land` already fire, with `LandImpact` set from the fall speed.
+1. Player run is now the Ooli walk clip. Further tuning can use sprint or adjust transition thresholds in the controller.
+2. Player jump/fall use skeletal clips. A separate landing state or double-jump clip can be added to the controller.
 3. Player spin. `Spinning` is true for the whole attack.
-4. Player death and respawn. `Die` and `Respawn` already start those sequences.
+4. Player death uses the die clip; respawn resets the controller and keeps the whole-model pop-in.
 5. Patrol enemy walk, and a faster cycle for the chase.
 6. Enemy defeat: the stomp already sends `Squash`, the spin sends `Die`.
 7. Crate hit and break. `Squash` on a bump, `Pop` when it breaks. The reward model is swapped on before the pop.
@@ -64,3 +64,7 @@ The drivers are the list (`AnimationDrivers.For`). In order of how much it shows
 9. Idle crystal, heart, and goal star. The spin driver is already close to a final idle; a hand loop would mostly add a glint.
 
 Moving platforms, the crusher, and the spikes are transform motion, not character animation. They can stay procedural.
+
+## Skeletal animation integration (2026-11-20)
+
+SelfCheck verifies that Animator configuration belongs to the player visual and does not change the owner transform or collider. The Windows staging command builds successfully and validates one controller against the cooked Ooli clips. Detailed current runtime, editor and source-free acceptance evidence is recorded in `../../docs/animation/SKELETAL_ANIMATION_ACCEPTANCE.md`; historical gameplay observations above are not evidence for this new animation build.

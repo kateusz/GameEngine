@@ -2,6 +2,7 @@ using System.Numerics;
 using ECS;
 using IslandDash;
 using SceneComponents;
+using SceneComponents.Animation;
 
 // One runnable check for the collision sweep and for level 1. No test framework:
 //   dotnet run --project games/IslandDash/tests/SelfCheck
@@ -42,6 +43,7 @@ for (var i = 1; i < path.Count; i++)
 
 CheckSweep();
 CheckManifest();
+CheckSkeletalPlayer();
 
 if (failed > 0)
 {
@@ -58,6 +60,24 @@ void Check(bool condition, string message)
         return;
     failed++;
     Console.Error.WriteLine("FAIL " + message);
+}
+
+void CheckSkeletalPlayer()
+{
+    var context=new Context(); var game=Spawner.Create(context,"Game",Vector3.Zero);
+    game.AddComponent(new GameStateComponent { Phase=GamePhase.Playing }); game.AddComponent(new PlayerTuningComponent());
+    var owner=Spawner.Create(context,"Player",new(4,5,6)); owner.AddComponent(new PlayerComponent { Velocity=new(2,3,0),Grounded=false });
+    var collider=new ColliderComponent { HalfExtents=new(.4f,.9f,.4f) }; owner.AddComponent(collider);
+    var before=owner.GetComponent<TransformComponent>().GetTransform(); var extents=collider.HalfExtents;
+    var driver=Spawner.AttachAnimatedModel(context,owner,ModelEntry.Placeholder("player") with { Path="models/kenney_platformer/character-ooli.glb",Pivot=Vector3.Zero },AnimationDriverKind.Player,Vector3.One);
+    var visual=context.GetById(driver.VisualEntityId);
+    Check(visual.HasComponent<AnimatorComponent>(),"skeletal: player visual has no Animator");
+    if(visual.TryGetComponent<AnimatorComponent>(out var animator))Check(animator.ControllerPath=="assets/animations/player.animcontroller","skeletal: wrong controller asset");
+    new ProceduralAnimationSystem(context).OnUpdate(TimeSpan.FromSeconds(.016));
+    Check(owner.GetComponent<TransformComponent>().GetTransform()==before,"skeletal: visual animation changed gameplay transform");
+    Check(collider.HalfExtents==extents && ReferenceEquals(owner.GetComponent<ColliderComponent>(),collider),"skeletal: visual animation changed gameplay collider");
+    Check(!owner.HasComponent<AnimatorComponent>(),"skeletal: Animator belongs to the visual entity");
+    Console.WriteLine("skeletal: visual-only configuration and gameplay ownership checked");
 }
 
 string FindRoot()
