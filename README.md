@@ -4,6 +4,8 @@
 
 A component-based game engine built with C# and .NET 10: visual editor, C# scripting (compile/reload without restarting the editor), 2D games, and a forward 3D path with PBR materials, direct lighting, and shadows.
 
+Skeletal animation supports GLB/glTF/FBX rigs, per-entity playback, editable animation state graphs and an isolated native model preview. See the [animation workflow and verified acceptance](docs/animation/SKELETAL_ANIMATION_ACCEPTANCE.md).
+
 ## Features
 
 ### Core engine

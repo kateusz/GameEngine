@@ -74,3 +74,9 @@ Metallic, roughness, and AO on `ModelRendererComponent` are clamped to 0–1. On
 - `SceneView.PointShadows` and `SceneView.DirectionalShadows` both default to on. A caller can turn either off for that frame.
 
 Algorithm and shader constants: [Lighting](../../architecture/lighting.md), [Shadows](../../architecture/shadows.md). Pass order: [Scene Rendering Pipeline](../../architecture/scene-rendering-pipeline.md). Property details: [Component Inspector](../editor/component-inspector.md#cameracomponent).
+
+## Skeletal animation
+
+Animated models share immutable rig, skin and clip assets; each Animator owns its playback and pose. The engine samples local TRS and blends poses before rendering. Color/PBR, emissive, picking, directional shadows and point shadows use the same copied pose snapshot and model generation. Joint bounds include deformed limbs during culling; point-shadow caches track pose revision even when the AABB stays unchanged. Rendering never advances playback, including when the model appears in multiple passes or previews.
+
+Skinning uses a separate four-influence vertex stream and a 256-matrix OpenGL 4.1 uniform buffer. Skinned meshes use base geometry and skip static instancing, merge and LOD simplification. Static models retain those paths. See the [workflow, API example and verified limits](../../animation/SKELETAL_ANIMATION_ACCEPTANCE.md).
