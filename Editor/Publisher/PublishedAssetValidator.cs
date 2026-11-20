@@ -11,6 +11,7 @@ public static class PublishedAssetValidator
         "AudioClipPath",
         "ModelPath",
         "MeshPath",
+        "ControllerPath",
         "Skybox"
     };
 
@@ -33,6 +34,8 @@ public static class PublishedAssetValidator
             return PublishResult.Failed($"Assets directory not found at {assetsRoot}.");
 
         var missing = new List<string>();
+        var animationAssets=Engine.Animation.Packaging.AnimationAssetPreparation.Prepare(Path.GetDirectoryName(Path.GetFullPath(assetsRoot))!,false);
+        if(!animationAssets.Success)return PublishResult.Failed(string.Join("\n",animationAssets.Errors));
         foreach (var file in EnumerateSceneAndPrefabFiles(assetsRoot))
         {
             try

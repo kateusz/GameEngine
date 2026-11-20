@@ -27,7 +27,7 @@ if [ "$(uname -s)" = "Linux" ]; then
 fi
 
 # Cook into source assets first so editor Play and the staged Runtime share the same siblings.
-dotnet "$GAME_DIR/.build/meshcook-$CONFIG/MeshCook.dll" "$GAME_DIR/assets/models"
+dotnet "$GAME_DIR/.build/meshcook-$CONFIG/MeshCook.dll" "$GAME_DIR/assets/models" --project-root "$GAME_DIR"
 
 cp "$GAME_DIR/.build/game-$CONFIG/GameAssembly.dll" "$GAME_DIR/.build/game-$CONFIG/GameAssembly.pdb" "$STAGE/"
 cp "$GAME_DIR/game.config.json" "$STAGE/"
