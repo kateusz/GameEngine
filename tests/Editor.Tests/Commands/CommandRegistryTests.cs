@@ -42,7 +42,8 @@ public class CommandRegistryTests
             selection,
             null!,
             Substitute.For<IEditorPreferences>(),
-            Substitute.For<ISceneManager>());
+            Substitute.For<ISceneManager>(),
+            null!);
         var context = sceneContext ?? Substitute.For<ISceneContext>();
         return (new CommandRegistry(context, selection, hierarchy), selection, hierarchy);
     }

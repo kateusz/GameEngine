@@ -140,7 +140,6 @@ public static class EditorIoCContainer
         container.Register<EditorModelLoadService>(Reuse.Singleton);
         container.Register<EditorSceneLoadService>(Reuse.Singleton);
         container.Register<IEditorViewport, EditorViewport>(Reuse.Singleton);
-        container.Register<CameraGizmoDrawer>(Reuse.Singleton);
         container.Register<EditorMenuBar>(Reuse.Singleton);
         container.Register<EditorDockspace>(Reuse.Singleton);
         container.Register<EditorInputHandler>(Reuse.Singleton);
