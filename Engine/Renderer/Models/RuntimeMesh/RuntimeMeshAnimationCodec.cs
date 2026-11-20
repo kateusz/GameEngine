@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Numerics;
 using System.Text;
 using Engine.Animation.Assets;
+using Engine.Animation.Runtime;
 
 namespace Engine.Renderer.Models.RuntimeMesh;
 
@@ -16,6 +17,7 @@ internal static class RuntimeMeshAnimationCodec
     public static byte[] Encode(SourceModel source)
     {
         if (source.AnimationData is not { } data) return [];
+        data = AnimatedBounds.Prepare(source, data);
         var tables = new (int Count, byte[] Bytes)[TableCount];
         tables[0] = (data.Nodes.Length, Write(w =>
         {
@@ -30,7 +32,11 @@ internal static class RuntimeMeshAnimationCodec
             foreach (var s in data.Skins)
             {
                 w.Write(s.MeshIndex); w.Write(s.NodeIndex); w.Write(s.JointNodeIndices.Length);
-                for (var j = 0; j < s.JointNodeIndices.Length; ++j) { w.Write(s.JointNodeIndices[j]); AnimatedModelData.WriteMatrix(w, s.InverseBinds[j]); }
+                for (var j = 0; j < s.JointNodeIndices.Length; ++j)
+                {
+                    w.Write(s.JointNodeIndices[j]); AnimatedModelData.WriteMatrix(w, s.InverseBinds[j]); Bounds(w, s.JointBounds[j]);
+                }
+                Bounds(w, s.RigidBounds);
             }
         }));
         tables[3] = (source.Submeshes.Count, Write(w =>
@@ -75,7 +81,7 @@ internal static class RuntimeMeshAnimationCodec
             bytes.Position = end;
         }
         bytes.Position = 0;
-        writer.Write(Magic); writer.Write(1u); writer.Write(2u);
+        writer.Write(Magic); writer.Write(2u); writer.Write(2u);
         return bytes.ToArray();
     }
 
@@ -85,8 +91,9 @@ internal static class RuntimeMeshAnimationCodec
         try
         {
             if (bytes.Length < HeaderSize || !bytes[..8].SequenceEqual(Magic)
-                || BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]) != 1
+                || BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]) is not (1 or 2)
                 || BinaryPrimitives.ReadUInt32LittleEndian(bytes[12..]) != 2) return false;
+            var version = BinaryPrimitives.ReadUInt32LittleEndian(bytes[8..]);
             Span<int> counts = stackalloc int[TableCount];
             Span<int> offsets = stackalloc int[TableCount];
             Span<int> lengths = stackalloc int[TableCount];
@@ -132,8 +139,13 @@ internal static class RuntimeMeshAnimationCodec
                 var mesh = r.Int(); var node = r.Int(); var joints = r.Count(256, 68);
                 if (mesh < 0 || mesh >= source.Submeshes.Count) return false;
                 var indices = new int[joints]; var binds = new Matrix4x4[joints];
-                for (var j = 0; j < joints; ++j) { indices[j] = r.Int(); binds[j] = r.Matrix(); }
-                skins[i] = new(mesh, node, indices, binds);
+                var boxes = version >= 2 ? new AnimationBounds?[joints] : [];
+                for (var j = 0; j < joints; ++j)
+                {
+                    indices[j] = r.Int(); binds[j] = r.Matrix();
+                    if (version >= 2) boxes[j] = r.Bounds();
+                }
+                skins[i] = new(mesh, node, indices, binds, boxes, version >= 2 ? r.Bounds() : null);
             }
             r.End();
             r = new(bytes.Slice(offsets[3], lengths[3]));
@@ -175,7 +187,7 @@ internal static class RuntimeMeshAnimationCodec
                 clips[i] = new(id, name, duration, channels);
             }
             r.End();
-            var decoded = new AnimatedModelData(nodes, meshes, skins, clips);
+            var decoded = new AnimatedModelData(nodes, meshes, skins, clips, source.Submeshes.Select(m => new AnimationBounds(m.BoundsMin, m.BoundsMax)));
             foreach (var instance in meshes)
                 if (instance.SkinIndex is int s)
                 {
@@ -186,7 +198,7 @@ internal static class RuntimeMeshAnimationCodec
                             || value.Weights.Z > 0 && value.Joint2 >= count || value.Weights.W > 0 && value.Joint3 >= count) return false;
                 }
             for (var m = 0; m < influences.Length; ++m) source.Submeshes[m].SkinInfluences = influences[m];
-            model = decoded;
+            model = version >= 2 ? decoded : AnimatedBounds.Prepare(source, decoded);
             return true;
         }
         catch (Exception e) when (e is ArgumentException or FormatException or OverflowException or InvalidOperationException)
@@ -213,6 +225,13 @@ internal static class RuntimeMeshAnimationCodec
         w.Write(keys.Count);
         foreach (var k in keys) { w.Write(k.Time); w.Write(k.Value.X); w.Write(k.Value.Y); w.Write(k.Value.Z); }
     }
+    private static void Bounds(BinaryWriter w, AnimationBounds? value)
+    {
+        w.Write(value.HasValue ? 1 : 0);
+        if (value is not { } b) return;
+        w.Write(b.Min.X); w.Write(b.Min.Y); w.Write(b.Min.Z);
+        w.Write(b.Max.X); w.Write(b.Max.Y); w.Write(b.Max.Z);
+    }
 
     private ref struct Reader(ReadOnlySpan<byte> bytes)
     {
@@ -238,6 +257,13 @@ internal static class RuntimeMeshAnimationCodec
         }
         public string String() => Utf8.GetString(Take(Count(RuntimeMeshFormat.MaxStringBytes, 1)));
         public Matrix4x4 Matrix() => new(Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float(), Float());
+        public AnimationBounds? Bounds()
+        {
+            var present = Int();
+            if (present == 0) return null;
+            if (present != 1) throw new FormatException("Invalid bounds flag.");
+            return new(new(Float(), Float(), Float()), new(Float(), Float(), Float()));
+        }
         public VectorKey[] Vectors()
         {
             var keys = new VectorKey[Count(16_000_000, 20)];
