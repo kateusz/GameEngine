@@ -308,3 +308,9 @@ The Scene Hierarchy panel shows each entity's **name** in a field labeled **Tag*
 Custom serializable data components created from **Add Component → Game Component** (or the Content Browser **Add Component** action on the `scripts` folder). Fields on these types are saved in scene/prefab JSON and edited in the Properties panel.
 
 See [Scripting Tiers](../scripting/scripting-tiers.md) for when to use game components vs `IGameSystem`.
+
+## Animacja szkieletowa
+
+`AnimatorComponent` współpracuje z Modelem Rendererem na tej samej encji. Ustaw kontroler `.animcontroller` przez picker/drag-drop albo wybierz klip startowy z modelu. Autoodtwarzanie, pętla i tempo są konfiguracją; bieżące stany, czas i mieszanie są tylko danymi runtime. W Play pola konfiguracji są zablokowane, a Inspector pokazuje stan wybranej postaci oraz błąd niezgodnego modelu lub brakującego klipu. Stary MeshIndex/Pivot wymaga jawnego **Reimportuj jako model animowany...** z pełnym Undo poddrzewa.
+
+Pełny przepływ: [animacja i graf kontrolera](../../animation/SKELETAL_ANIMATION_ACCEPTANCE.md).

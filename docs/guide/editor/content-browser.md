@@ -69,3 +69,9 @@ Use **Ctrl+N** to create a new scene (a name prompt appears). Use **Ctrl+S** to 
 
 - [Component Inspector](component-inspector.md) — view and edit component properties, including drag-and-drop targets
 - [Scene Editor](scene-editor.md) — hierarchy and viewport
+
+## Kontrolery animacji
+
+Content Browser rozpoznaje `.animcontroller`: dwuklik otwiera natywny panel **Graf animacji**. Menu modelu **Utwórz kontroler animacji** tworzy niezapisany dokument z jego klipem startowym. Menu folderu **Nowy kontroler animacji...** pozwala wskazać model. Graf ma własny zapis, Undo/Redo i Save/Discard/Cancel przy zmianie assetu; wartości podglądu nie trafiają do pliku. Kontroler można przeciągnąć do pola Animatora w Inspectorze. Publikowanie sprawdza wszystkie kontrolery w `assets`, włącznie z nieużywanymi przez sceny.
+
+[Instrukcja i odbiór animacji](../../animation/SKELETAL_ANIMATION_ACCEPTANCE.md).
