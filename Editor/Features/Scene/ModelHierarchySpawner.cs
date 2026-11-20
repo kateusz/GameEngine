@@ -5,6 +5,7 @@ using Engine.Renderer.Models;
 using Engine.Scene;
 using Math;
 using SceneComponents;
+using SceneComponents.Animation;
 using SceneComponents.Lighting;
 using SceneComponents.Rendering;
 using Serilog;
@@ -13,6 +14,14 @@ namespace Editor.Features.Scene;
 
 public static class ModelHierarchySpawner
 {
+    public static void ConfigureAnimatedHost(Entity host,Model model,string path)
+    {
+        if(model.AnimationData is null)throw new ArgumentException("Model has no animation data.");
+        EnsureTransform(host);
+        if(!host.TryGetComponent<ModelRendererComponent>(out var renderer)) { renderer=new(); host.AddComponent(renderer); }
+        renderer.ModelPath=path; renderer.MeshIndex=null; renderer.SuppressDraw=false; renderer.Pivot=Vector3.Zero;
+        if(!host.HasComponent<AnimatorComponent>())host.AddComponent(new AnimatorComponent { StartClipId=model.AnimationData.Clips.FirstOrDefault()?.Id });
+    }
     private static readonly ILogger Logger = Log.ForContext(typeof(ModelHierarchySpawner));
 
     public static void SpawnChildren(

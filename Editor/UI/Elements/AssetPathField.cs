@@ -26,7 +26,7 @@ public class AssetPathField(AssetBrowserDialog assetBrowser)
             var hasPath = !string.IsNullOrEmpty(currentPath);
             // ponytail: audio clear is path-only; model clear runs ClearImportedModelCommand in the editor.
             var showClear = hasPath
-                            && (ReferenceEquals(kind, AssetKind.Texture) || ReferenceEquals(kind, AssetKind.Model));
+                            && (ReferenceEquals(kind, AssetKind.Texture) || ReferenceEquals(kind, AssetKind.Model) || ReferenceEquals(kind,AssetKind.AnimationController));
 
             var buttonLabel = hasPath ? Path.GetFileName(currentPath) : "Open...";
             var width = showClear

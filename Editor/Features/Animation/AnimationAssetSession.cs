@@ -52,6 +52,22 @@ public sealed class AnimationAssetSession : IDisposable
         });
     }
     internal void OpenDocument(AnimationControllerDocument document) => Switch(()=>OpenNow(document));
+    public void CreateForModel(string relativeModelPath,string controllerPath)
+    {
+        Switch(()=>
+        {
+            var generation=++SessionGeneration;
+            _load(_resolve(relativeModelPath),model=>
+            {
+                if(generation!=SessionGeneration || _disposed)return;
+                if(model?.AnimationData is null) { _error="Model nie zawiera animacji."; return; }
+                var id=Guid.NewGuid(); var clip=model.AnimationData.Clips.FirstOrDefault();
+                var definition=new AnimationControllerDefinition { ModelPath=relativeModelPath,EntryStateId=clip is null?Guid.Empty:id,
+                    States=clip is null?[]:[new(id,"Start",clip.Id)],EditorLayout=clip is null?[]:new() { [id]=new(50,80) } };
+                OpenNow(new(definition,controllerPath,isNew:true));
+            });
+        });
+    }
     private void OpenNow(AnimationControllerDocument document)
     {
         ReleasePreview(); _panel.Open(document); LoadModel(false);

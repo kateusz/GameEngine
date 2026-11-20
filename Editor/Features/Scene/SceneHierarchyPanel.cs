@@ -46,6 +46,7 @@ public class SceneHierarchyPanel(
         (typeof(RigidBody2DComponent), "Rigidbody 2D"),
         (typeof(BoxCollider2DComponent), "Box Collider 2D"),
         (typeof(ModelRendererComponent), "Model Renderer"),
+        (typeof(SceneComponents.Animation.AnimatorComponent), "Animator"),
         (typeof(CircleCollider2DComponent), "Circle Collider 2D"),
         (typeof(EdgeCollider2DComponent), "Edge Collider 2D"),
         (typeof(AudioSourceComponent), "Audio Source"),

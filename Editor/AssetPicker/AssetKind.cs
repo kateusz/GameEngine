@@ -27,6 +27,12 @@ public sealed class AssetKind
         OsFileFilter = BuildOsFilter("Audio", [".wav", ".ogg"]),
     };
 
+    public static AssetKind AnimationController { get; } = new()
+    {
+        DisplayName="Kontroler animacji", Extensions=[".animcontroller"],
+        OsFileFilter=BuildOsFilter("Kontrolery animacji",[".animcontroller"])
+    };
+
     /// <summary>
     /// Builds a WinForms-style filter string from a label and extensions — single source of truth.
     /// </summary>

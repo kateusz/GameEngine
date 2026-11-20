@@ -6,6 +6,9 @@ using Editor.Features.Models;
 using Editor.UI.Drawers;
 using Editor.UI.Elements;
 using Engine.Scene;
+using Engine.Renderer.Models;
+using Engine.Project;
+using ImGuiNET;
 using SceneComponents;
 using SceneComponents.Rendering;
 
@@ -19,6 +22,8 @@ public class ModelRendererComponentEditor(
     IEditorHistory history,
     ISceneContext sceneContext) : ComponentEditor<ModelRendererComponent>(history)
 {
+    private (IScene Scene,Entity Entity,Model Model,string Path)? _pendingReimport;
+    private string? _reimportError;
     protected override string DisplayName => "Model Renderer";
 
     protected override void DrawContent(ModelRendererComponent component, Entity entity)
@@ -53,6 +58,11 @@ public class ModelRendererComponentEditor(
 
                 if (MultiField.Targets is not null)
                 {
+                    if(model?.AnimationData is not null && scene is not null)
+                    {
+                        foreach(var target in MultiField.For(entity))history.Execute(new ReimportAnimatedModelCommand(scene,target,model,relativePath));
+                        return;
+                    }
                     MultiField.WriteEach(entity, (Entity e, string path) =>
                     {
                         var c = e.GetComponent<ModelRendererComponent>();
@@ -74,12 +84,49 @@ public class ModelRendererComponentEditor(
                 if (model is null)
                     return;
 
+                if(model.AnimationData is not null && (component.MeshIndex is not null || component.SuppressDraw))
+                {
+                    _pendingReimport=(scene,entity,model,relativePath); return;
+                }
+
                 history.Execute(new ImportModelHierarchyCommand(scene, entity, component, model, relativePath));
             }, modelLoadService,
             MultiField.UniformPath(entity, e => e.GetComponent<ModelRendererComponent>().ModelPath));
 
         DrawMaterialFields(entity);
         DrawVisibilityZonePicker(entity);
+        DrawAnimatedReimport(component,entity);
+    }
+
+    private void DrawAnimatedReimport(ModelRendererComponent component,Entity entity)
+    {
+        if(sceneContext.State!=SceneState.Edit)return;
+        if((component.MeshIndex is not null || component.SuppressDraw) && !string.IsNullOrWhiteSpace(component.ModelPath)
+            && ImGui.Button("Reimportuj jako model animowany..."))
+        {
+            var path=component.ModelPath; var scene=sceneContext.ActiveScene;
+            if(scene is not null)modelLoadService.Request(PathBuilder.Resolve(path),model=>
+            {
+                if(!ReferenceEquals(sceneContext.ActiveScene,scene) || !scene.Context.Contains(entity.Id) || !ReferenceEquals(scene.Context.GetById(entity.Id),entity))return;
+                if(model?.AnimationData is null)_reimportError="Model nie zawiera danych animacji.";
+                else _pendingReimport=(scene,entity,model,path);
+            });
+        }
+        if(_reimportError is not null)ImGui.TextWrapped(_reimportError);
+        if(_pendingReimport is not { } pending || pending.Entity.Id!=entity.Id)return;
+        ImGui.OpenPopup("Zastąpić poddrzewo modelu?");
+        if(ImGui.BeginPopupModal("Zastąpić poddrzewo modelu?",ImGuiWindowFlags.AlwaysAutoResize))
+        {
+            ImGui.TextWrapped("Reimport zastąpi komponent renderowania i usunie dzieci wybranego modelu, w tym ich lokalne edycje. Cofnięcie przywróci poprzednią reprezentację i identyfikatory encji.");
+            if(ImGui.Button("Reimportuj"))
+            {
+                if(ReferenceEquals(sceneContext.ActiveScene,pending.Scene) && pending.Scene.Context.Contains(pending.Entity.Id))
+                    history.Execute(new ReimportAnimatedModelCommand(pending.Scene,pending.Entity,pending.Model,pending.Path));
+                _pendingReimport=null; ImGui.CloseCurrentPopup();
+            }
+            ImGui.SameLine(); if(ImGui.Button("Anuluj")) { _pendingReimport=null; ImGui.CloseCurrentPopup(); }
+            ImGui.EndPopup();
+        }
     }
 
     private void DrawMaterialFields(Entity entity)

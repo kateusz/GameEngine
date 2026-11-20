@@ -57,6 +57,7 @@ public static class ComponentSelector
                     autoAddTransform: !entity.HasComponent<TransformComponent>()));
             });
             DrawComponentMenuItem<CircleCollider2DComponent>("Circle Collider 2D", entity, history);
+            DrawComponentMenuItem<SceneComponents.Animation.AnimatorComponent>("Animator",entity,history);
             DrawComponentMenuItem<EdgeCollider2DComponent>("Edge Collider 2D", entity, history);
             DrawComponentMenuItem<AudioSourceComponent>("Audio Source", entity, history);
             DrawComponentMenuItem<AudioListenerComponent>("Audio Listener", entity, history);

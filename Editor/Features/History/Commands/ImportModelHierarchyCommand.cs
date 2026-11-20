@@ -18,9 +18,15 @@ public sealed class ImportModelHierarchyCommand(
     private string? _oldModelPath;
     private int? _oldMeshIndex;
     private bool _oldSuppressDraw;
+    private ReimportAnimatedModelCommand? _animatedImport;
 
     public bool Execute()
     {
+        if(model.AnimationData is not null)
+        {
+            _animatedImport ??=new(scene,root,model,relativeModelPath);
+            return _animatedImport.Execute();
+        }
         if (_oldChildren == null)
         {
             _oldModelPath = component.ModelPath;
@@ -62,6 +68,7 @@ public sealed class ImportModelHierarchyCommand(
 
     public void Undo()
     {
+        if(_animatedImport is not null) { _animatedImport.Undo(); return; }
         ModelHierarchySpawner.DestroyChildren(scene, root);
         component.ModelPath = _oldModelPath;
         component.MeshIndex = _oldMeshIndex;
