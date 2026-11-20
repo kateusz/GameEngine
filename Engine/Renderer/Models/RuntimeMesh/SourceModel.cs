@@ -1,4 +1,5 @@
 using System.Numerics;
+using Engine.Animation.Assets;
 using Engine.Renderer.Meshes;
 
 namespace Engine.Renderer.Models.RuntimeMesh;
@@ -11,11 +12,13 @@ internal sealed class SourceModel(
     public IReadOnlyList<SourceSubmesh> Submeshes { get; } = submeshes;
     public IReadOnlyList<SourceNode> Nodes { get; } = nodes;
     public IReadOnlyList<SourceLight> Lights { get; } = lights;
+    public AnimatedModelData? AnimationData { get; set; }
 }
 
 internal sealed class SourceSubmesh
 {
     public required string Name { get; init; }
+    public JointInfluence[]? SkinInfluences { get; set; }
     public List<Mesh.Vertex> Vertices { get; } = [];
     public List<uint> Indices { get; } = [];
     public List<uint[]> LodIndices { get; } = [];
