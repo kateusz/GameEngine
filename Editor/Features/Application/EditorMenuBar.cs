@@ -12,7 +12,8 @@ public class EditorMenuBar(
     IEditorPreferences editorPreferences,
     RecentProjectsPanel recentProjectsPanel,
     RendererStatsPanel rendererStatsPanel,
-    ViewportComponents viewport)
+    ViewportComponents viewport,
+    global::Editor.Features.Animation.AnimationGraphPanel animationGraph)
 {
     public void Render()
     {
@@ -100,6 +101,8 @@ public class EditorMenuBar(
             registry.Execute(EditorCommandIds.ToggleRulers);
         if (ImGui.MenuItem("Show Debug", null, rendererStatsPanel.IsVisible))
             registry.Execute(EditorCommandIds.ToggleStats);
+        if (ImGui.MenuItem("Graf animacji", null, animationGraph.IsVisible))
+            animationGraph.IsVisible=true;
         ImGui.EndMenu();
     }
 
