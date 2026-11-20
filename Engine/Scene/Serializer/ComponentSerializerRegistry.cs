@@ -5,6 +5,7 @@ using ECS;
 using Engine.Scripting;
 using SceneComponents;
 using SceneComponents.Audio;
+using SceneComponents.Animation;
 using SceneComponents.Camera;
 using SceneComponents.Lighting;
 using SceneComponents.Physics;
@@ -152,6 +153,7 @@ internal sealed class ComponentSerializerRegistry : IComponentSerializerRegistry
         Register<AudioListenerComponent>();
         Register<AudioSourceComponent>();
         Register<ModelRendererComponent>();
+        Register<AnimatorComponent>();
         Register<AmbientLightComponent>();
         Register<DirectionalLightComponent>();
         Register<PointLightComponent>();

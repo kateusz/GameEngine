@@ -3,6 +3,7 @@ using Audio;
 using ECS;
 using ECS.Systems;
 using Engine.Audio;
+using Engine.Animation.Runtime;
 using Engine.Core;
 using Engine.Physics;
 using Engine.Renderer.Buffers;
@@ -44,12 +45,14 @@ internal sealed class SceneSystemsFactory(
 
         var audioSystem = new AudioSystem(audio, context, playbackService);
         playbackService.Bind(audioSystem);
+        var animators = new SceneAnimatorStore(context);
 
         ISystem[] systems =
         [
             new PhysicsSimulationSystem(physicsWorld, context, bodyStore),
             new PhysicsDebugRenderSystem(graphics2D, context, debugSettings, bodyStore),
             audioSystem,
+            new AnimationSystem(context, modelFactory, animators),
             new SceneRenderSystem(graphics2D, graphics3D, textureFactory, context, modelFactory,
                 vertexArrayFactory, vertexBufferFactory, indexBufferFactory, lodViewportHeight, frameBufferFactory)
         ];
