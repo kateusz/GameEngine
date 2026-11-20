@@ -14,7 +14,7 @@ The license text shipped with the pack is in `assets/models/kenney_platformer/Li
 - Pickups and crates: `jewel`, `heart`, `flag`, `star`, `crate`, `crate-item`, `crate-strong`
 - Hazards / leftover props: `trap-spikes`, `spike-block`, `barrel`, `poles`, `arrow`
 
-Rigs and animation clips inside the character files are ignored. The game poses the whole mesh.
+The player uses the Ooli rig and its idle, walk, jump, fall and die clips through the engine skeletal Animator and an editable controller. Enemy visuals retain their existing whole-model procedural motion.
 
 **Nature Kit 2.1** by Kenney (www.kenney.nl), Creative Commons CC0 1.0.
 https://kenney.nl/assets/nature-kit

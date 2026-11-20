@@ -54,29 +54,11 @@ public static class Procedural
     }
 }
 
-/// <summary>
-/// Player: smooth turn toward the movement direction, forward/turn lean, run bob and waddle,
-/// squash &amp; stretch on jump/landing, whole-body spin attack, death poof and respawn pop-in.
-/// </summary>
+/// <summary>Whole-model facing, spin, blink and respawn. Skeletal clips own the player's body motion.</summary>
 public sealed class PlayerDriver : IAnimationDriver
 {
     private const float TurnSharpness = 14f;
-    private const float MaxForwardLean = 0.2f;
-    private const float TurnLeanFactor = 0.05f;
-    private const float MaxTurnLean = 0.3f;
-    private const float LeanSharpness = 10f;
-    private const float StrideRate = 13f;
-    private const float RunBobHeight = 0.09f;
-    private const float RunWaddle = 0.07f;
-    private const float SquashStiffness = 260f;
-    private const float SquashDamping = 16f;
-    private const float JumpStretch = 0.32f;
-    private const float AirJumpStretch = 0.22f;
-    private const float MaxLandSquash = 0.42f;
-    private const float AirStretchPerSpeed = 0.012f;
     private const float SpinRate = 26f;
-    private const float DeathSpinRate = 18f;
-    private const float DeathDuration = 0.9f;
     private const float RespawnDuration = 0.45f;
     private const float BlinkRate = 14f;
 
@@ -84,86 +66,27 @@ public sealed class PlayerDriver : IAnimationDriver
     {
         a.Time += dt;
         a.SequenceTime += dt;
-        HandleEvents(a);
-
-        var previousYaw = a.Yaw;
-        a.Yaw = GameMath.DampAngle(a.Yaw, a.FacingYaw, TurnSharpness, dt);
-        var turnRate = dt > 0f ? GameMath.DeltaAngle(previousYaw, a.Yaw) / dt : 0f;
-
-        var running = a.Grounded ? a.Speed01 : 0f;
-        a.Lean = GameMath.Damp(a.Lean, a.Speed01 * MaxForwardLean, LeanSharpness, dt);
-        a.Roll = GameMath.Damp(a.Roll, System.Math.Clamp(-turnRate * TurnLeanFactor * a.Speed01, -MaxTurnLean, MaxTurnLean), LeanSharpness, dt);
-        a.Stride += dt * StrideRate * (0.35f + running);
-
-        var squashTarget = a.Grounded ? 0f : System.Math.Clamp(a.VerticalSpeed * AirStretchPerSpeed, -0.12f, 0.2f);
-        var squash = a.Squash;
-        var squashVelocity = a.SquashVelocity;
-        Procedural.Spring(ref squash, ref squashVelocity, squashTarget, SquashStiffness, SquashDamping, dt);
-        a.Squash = squash;
-        a.SquashVelocity = squashVelocity;
-
-        if (a.Spinning)
-            a.SpinAngle += SpinRate * dt;
-        else
-            a.SpinAngle = GameMath.DampAngle(a.SpinAngle, 0f, 20f, dt);
-
-        var bob = MathF.Abs(MathF.Sin(a.Stride)) * RunBobHeight * running;
-        var waddle = MathF.Sin(a.Stride) * RunWaddle * running;
-
-        var rotation = Quaternion.CreateFromYawPitchRoll(a.Yaw + a.SpinAngle, a.Lean, a.Roll + waddle);
-        var pose = Pose.At(rotation);
-        pose.Offset = new Vector3(0f, bob, 0f);
-        pose.Scale = Procedural.SquashStretch(a.Squash + (a.Spinning ? 0.06f : 0f));
-
-        ApplySequence(a, ref pose, dt);
-        a.Hidden = a.Blink && MathF.Sin(a.Time * BlinkRate) < -0.2f;
-        return pose;
-    }
-
-    private static void HandleEvents(ProceduralAnimatorComponent a)
-    {
-        if (a.Consume(AnimationEvent.Jump))
-            a.SquashVelocity += JumpStretch * 20f;
-        if (a.Consume(AnimationEvent.AirJump))
-            a.SquashVelocity += AirJumpStretch * 20f;
-        if (a.Consume(AnimationEvent.Land))
-        {
-            a.Squash = -MaxLandSquash * System.Math.Clamp(a.LandImpact, 0.15f, 1f);
-            a.SquashVelocity = 0f;
-        }
-        if (a.Consume(AnimationEvent.Die))
-            a.StartSequence(AnimationEvent.Die);
         if (a.Consume(AnimationEvent.Respawn))
         {
             a.StartSequence(AnimationEvent.Respawn);
             a.Yaw = a.FacingYaw;
         }
+        // Jump, landing and death are represented by the skeletal controller.
         a.PendingEvents = AnimationEvent.None;
-    }
-
-    private static void ApplySequence(ProceduralAnimatorComponent a, ref Pose pose, float dt)
-    {
-        switch (a.Sequence)
+        a.Yaw = GameMath.DampAngle(a.Yaw, a.FacingYaw, TurnSharpness, dt);
+        if (a.Spinning)
+            a.SpinAngle += SpinRate * dt;
+        else
+            a.SpinAngle = GameMath.DampAngle(a.SpinAngle, 0f, 20f, dt);
+        var pose = Pose.At(Quaternion.CreateFromYawPitchRoll(a.Yaw + a.SpinAngle, 0, 0));
+        if (a.Sequence == AnimationEvent.Respawn)
         {
-            case AnimationEvent.Die:
-            {
-                var t = a.SequenceTime / DeathDuration;
-                a.SpinAngle += DeathSpinRate * dt;
-                pose.Rotation = Quaternion.CreateFromYawPitchRoll(a.Yaw + a.SpinAngle, 0f, 0f);
-                pose.Offset += new Vector3(0f, Procedural.EaseOutCubic(t) * 0.8f, 0f);
-                var s = MathF.Max(0f, 1f - t * t);
-                pose.Scale = new Vector3(s * (1f + 0.4f * t), s, s * (1f + 0.4f * t));
-                break;
-            }
-            case AnimationEvent.Respawn:
-            {
-                var t = a.SequenceTime / RespawnDuration;
-                pose.Scale *= MathF.Max(0.01f, Procedural.EaseOutBack(t));
-                if (t >= 1f)
-                    a.Sequence = AnimationEvent.None;
-                break;
-            }
+            var t = a.SequenceTime / RespawnDuration;
+            pose.Scale *= MathF.Max(0.01f, Procedural.EaseOutBack(t));
+            if (t >= 1f) a.Sequence = AnimationEvent.None;
         }
+        a.Hidden = a.Blink && MathF.Sin(a.Time * BlinkRate) < -0.2f;
+        return pose;
     }
 }
 

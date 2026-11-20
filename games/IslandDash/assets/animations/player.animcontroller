@@ -1,0 +1,416 @@
+{
+  "Version": 1,
+  "ModelPath": "assets/models/kenney_platformer/character-ooli.glb",
+  "EntryStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+  "Parameters": [
+    {
+      "Id": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+      "Name": "Speed",
+      "Type": "Float",
+      "FloatDefault": 0,
+      "IntDefault": 0,
+      "BoolDefault": false
+    },
+    {
+      "Id": "9c272087-3a6c-5269-be7f-426bdeff7652",
+      "Name": "Grounded",
+      "Type": "Bool",
+      "FloatDefault": 0,
+      "IntDefault": 0,
+      "BoolDefault": true
+    },
+    {
+      "Id": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+      "Name": "VerticalSpeed",
+      "Type": "Float",
+      "FloatDefault": 0,
+      "IntDefault": 0,
+      "BoolDefault": false
+    },
+    {
+      "Id": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Name": "Dead",
+      "Type": "Bool",
+      "FloatDefault": 0,
+      "IntDefault": 0,
+      "BoolDefault": false
+    }
+  ],
+  "States": [
+    {
+      "Id": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "Name": "Idle",
+      "ClipId": "idle",
+      "Loop": true,
+      "Speed": 1
+    },
+    {
+      "Id": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "Name": "Move",
+      "ClipId": "walk",
+      "Loop": true,
+      "Speed": 1
+    },
+    {
+      "Id": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "Name": "Jump",
+      "ClipId": "jump",
+      "Loop": false,
+      "Speed": 1
+    },
+    {
+      "Id": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "Name": "Fall",
+      "ClipId": "fall",
+      "Loop": true,
+      "Speed": 1
+    },
+    {
+      "Id": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Name": "Dead",
+      "ClipId": "die",
+      "Loop": false,
+      "Speed": 1
+    }
+  ],
+  "Transitions": [
+    {
+      "Id": "8b692437-7c6f-59eb-95d2-b9fec2c9354d",
+      "SourceStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "TargetStateId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Conditions": [
+        {
+          "ParameterId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+          "Comparison": "IsSet",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 100,
+      "Order": 0
+    },
+    {
+      "Id": "06afd467-1f48-559e-95dd-5b969e458c35",
+      "SourceStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "TargetStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "Greater",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 1
+    },
+    {
+      "Id": "8c3d3017-bfb7-5852-98cd-551f6d39023e",
+      "SourceStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "TargetStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "LessOrEqual",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 2
+    },
+    {
+      "Id": "b9bb025b-d682-55e6-9607-69a6aa2ed8f9",
+      "SourceStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "TargetStateId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Conditions": [
+        {
+          "ParameterId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+          "Comparison": "IsSet",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 100,
+      "Order": 3
+    },
+    {
+      "Id": "ff4e45f3-04b1-50cb-bc20-b4ff6bd50805",
+      "SourceStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "TargetStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "Greater",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 4
+    },
+    {
+      "Id": "4c55574e-b443-551c-b51b-d53271f1dbcd",
+      "SourceStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "TargetStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "LessOrEqual",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 5
+    },
+    {
+      "Id": "9de69355-c407-5c54-87d1-55c137e89b61",
+      "SourceStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "TargetStateId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Conditions": [
+        {
+          "ParameterId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+          "Comparison": "IsSet",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 100,
+      "Order": 6
+    },
+    {
+      "Id": "91e1d684-4759-5ef8-900d-e19e82cb394b",
+      "SourceStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "TargetStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "LessOrEqual",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 7
+    },
+    {
+      "Id": "769db79e-ef99-52af-8d4b-a0ec19401a96",
+      "SourceStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "TargetStateId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+      "Conditions": [
+        {
+          "ParameterId": "e853958f-3a20-53d8-a055-f95e6b39cc36",
+          "Comparison": "IsSet",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 100,
+      "Order": 8
+    },
+    {
+      "Id": "ea9f5f84-dcde-58ef-9e76-edd03ff83a3a",
+      "SourceStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "TargetStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsNotSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "1bb58ad9-312b-57dc-8fe3-fb6a769ad17b",
+          "Comparison": "Greater",
+          "Value": 0
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 50,
+      "Order": 9
+    },
+    {
+      "Id": "3857f578-c4bf-5610-8cb3-07e615bb1742",
+      "SourceStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "TargetStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "LessOrEqual",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 20,
+      "Order": 10
+    },
+    {
+      "Id": "8b6b982f-3658-5328-92b2-ababbd5dec82",
+      "SourceStateId": "093d36ba-f9ce-5907-9e47-e36be5b52f1d",
+      "TargetStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "Greater",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 20,
+      "Order": 11
+    },
+    {
+      "Id": "ab2252c3-a8f5-5cde-a395-f5920d531d94",
+      "SourceStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "TargetStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "LessOrEqual",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 20,
+      "Order": 12
+    },
+    {
+      "Id": "69461799-8029-53c1-aa9f-5ee93bb06d68",
+      "SourceStateId": "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20",
+      "TargetStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "Greater",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.1,
+      "WaitForEnd": false,
+      "Priority": 20,
+      "Order": 13
+    },
+    {
+      "Id": "c711c6c8-af85-583e-9ccc-b01f45879439",
+      "SourceStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "TargetStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "Greater",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.15,
+      "WaitForEnd": false,
+      "Priority": 10,
+      "Order": 14
+    },
+    {
+      "Id": "7768556b-7d87-5cd0-9210-fa874ae27f37",
+      "SourceStateId": "599957ec-4a4c-53ce-bfbe-426b3cbac6ae",
+      "TargetStateId": "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33",
+      "Conditions": [
+        {
+          "ParameterId": "9c272087-3a6c-5269-be7f-426bdeff7652",
+          "Comparison": "IsSet",
+          "Value": 0
+        },
+        {
+          "ParameterId": "38ea3001-3f18-5605-9cbc-7f6f52a4a21c",
+          "Comparison": "LessOrEqual",
+          "Value": 0.1
+        }
+      ],
+      "DurationSeconds": 0.15,
+      "WaitForEnd": false,
+      "Priority": 10,
+      "Order": 15
+    }
+  ],
+  "EditorLayout": {
+    "fd6a400a-b24f-519c-84c9-6a5a6e8b8b33": {
+      "X": 20,
+      "Y": 60
+    },
+    "599957ec-4a4c-53ce-bfbe-426b3cbac6ae": {
+      "X": 300,
+      "Y": 60
+    },
+    "093d36ba-f9ce-5907-9e47-e36be5b52f1d": {
+      "X": 20,
+      "Y": 240
+    },
+    "e0e2facd-17ce-5dbe-8eb1-f2a3b9283c20": {
+      "X": 300,
+      "Y": 240
+    },
+    "e853958f-3a20-53d8-a055-f95e6b39cc36": {
+      "X": 580,
+      "Y": 140
+    }
+  }
+}

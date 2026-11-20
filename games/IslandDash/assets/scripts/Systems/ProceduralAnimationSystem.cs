@@ -21,7 +21,7 @@ public class ProceduralAnimationSystem(Context context) : IGameSystem
         if (World.State(context) is { Phase: GamePhase.Paused })
             dt = 0f;
 
-        foreach (var (_, animator, owner) in context.View<ProceduralAnimatorComponent, TransformComponent>())
+        foreach (var (entity, animator, owner) in context.View<ProceduralAnimatorComponent, TransformComponent>())
         {
             if (!context.Contains(animator.VisualEntityId))
                 continue;
@@ -30,6 +30,7 @@ public class ProceduralAnimationSystem(Context context) : IGameSystem
             if (!visual.TryGetComponent<TransformComponent>(out var transform))
                 continue;
 
+            if(animator.Driver==AnimationDriverKind.Player)PlayerSkeletalAnimation.Update(context,entity,animator);
             var pose = AnimationDrivers.For(animator.Driver).Evaluate(animator, dt);
             Apply(animator, owner.Translation, pose, transform);
         }
