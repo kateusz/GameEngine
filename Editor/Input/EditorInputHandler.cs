@@ -11,7 +11,8 @@ public class EditorInputHandler(
     ISceneContext sceneContext,
     ShortcutManager shortcutManager,
     IEditorViewport editorViewport,
-    EditorSceneLoadService sceneLoadService)
+    EditorSceneLoadService sceneLoadService,
+    global::Editor.Features.Animation.AnimationGraphPanel? animationGraph = null)
 {
     private readonly HashSet<KeyCodes> _pressedKeys = [];
 
@@ -38,6 +39,8 @@ public class EditorInputHandler(
     private void OnKeyPressed(KeyPressedEvent keyPressedEvent)
     {
         if (keyPressedEvent.IsRepeat)
+            return;
+        if (animationGraph?.IsFocused==true)
             return;
 
         if (ImGui.GetCurrentContext() != IntPtr.Zero)
