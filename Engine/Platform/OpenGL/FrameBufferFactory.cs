@@ -14,8 +14,8 @@ internal sealed class FrameBufferFactory : IFrameBufferFactory
             DisplayConfig.DefaultEditorViewportHeight));
     }
 
-    internal static FrameBufferSpecification SceneTarget(uint width, uint height) =>
-        new(width, height)
+    internal static FrameBufferSpecification SceneTarget(uint width, uint height, uint samples = 1) =>
+        new(width, height, samples)
         {
             AttachmentsSpec = new FrameBufferAttachmentSpecification([
                 new FrameBufferTextureSpecification(FrameBufferTextureFormat.RGBA16F)
@@ -32,4 +32,7 @@ internal sealed class FrameBufferFactory : IFrameBufferFactory
     {
         return new OpenGLFrameBuffer(specification);
     }
+
+    public IFrameBuffer CreateScene(uint width, uint height, uint samples = 1) =>
+        Create(SceneTarget(width, height, samples));
 }

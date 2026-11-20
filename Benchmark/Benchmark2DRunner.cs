@@ -23,7 +23,6 @@ public sealed class Benchmark2DRunner(IGraphics2D graphics2D, SceneFactory scene
     private int _textureCount = 1000;
     private int _scriptEntityCount = 50;
     private float _duration = 5f;
-    private bool _enableVSync;
 
     public string Title => "2D";
     public BenchmarkSettings Settings => new(_entityCount, _duration);
@@ -64,7 +63,6 @@ public sealed class Benchmark2DRunner(IGraphics2D graphics2D, SceneFactory scene
         ImGui.DragInt("Texture Count", ref _textureCount, 1, 1, 32);
         ImGui.DragInt("Script Entities", ref _scriptEntityCount, 10, 0, 1000);
         ImGui.DragFloat("Test Duration (s)", ref _duration, 0.5f, 1f, 60f);
-        ImGui.Checkbox("VSync", ref _enableVSync);
     }
 
     public bool TryCreate(string testId, BenchmarkSettings settings, out BenchmarkRun? run, out string? error)

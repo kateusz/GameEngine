@@ -26,6 +26,7 @@ public static class PerfMetricsWriter
         var payload = new Dictionary<string, object?>
         {
             ["schema"] = "gameengine-perf/1",
+            ["frameTimeSource"] = "update-interval",
             ["gitCommitSha"] = TryResolveGitHead(),
             ["scene"] = $"{opts.Category}:{opts.TestId}",
             ["category"] = opts.Category,

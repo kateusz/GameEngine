@@ -30,8 +30,9 @@ public sealed class EditorScenePresenter(IGameWindow window, FxaaPass hdrTarget,
             if (hdr == null)
                 return false;
 
-            var spec = hdr.GetSpecification();
-            tonemap.Draw(hdr.GetColorAttachmentRendererId(), spec.Width, spec.Height, dest: null);
+            var scene = hdr.ResolveMultisampled() ?? hdr;
+            var spec = scene.GetSpecification();
+            tonemap.Draw(scene.GetColorAttachmentRendererId(), spec.Width, spec.Height, dest: null);
             return true;
         });
     }

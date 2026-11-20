@@ -109,6 +109,7 @@ public sealed class SelectionOutlinePass(
     {
         _output!.Bind();
         rendererApi.SetViewport(0, 0, width, height);
+        var savedState = rendererApi.CaptureState();
         rendererApi.SetDepthTest(false);
         rendererApi.SetBlend(false);
         rendererApi.SetFaceCulling(false);
@@ -124,9 +125,7 @@ public sealed class SelectionOutlinePass(
         }
         finally
         {
-            rendererApi.SetDepthTest(true);
-            rendererApi.SetBlend(true);
-            rendererApi.SetFaceCulling(true);
+            rendererApi.RestoreState(savedState);
             _output.Unbind();
         }
     }

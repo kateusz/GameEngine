@@ -119,8 +119,14 @@ public static class EngineIoCContainer
             : hostOptions.Maximized
                 ? WindowState.Maximized
                 : WindowState.Normal;
+        windowOptions.VSync = hostOptions.VSync;
         if (hostOptions.TargetFrameRate > 0)
+        {
+            // FramesPerSecond only gates the Render callback, which SilkNetGameWindow never registers
+            // (it renders from window.Update), so the cap has to be applied to Update as well.
             windowOptions.FramesPerSecond = hostOptions.TargetFrameRate;
+            windowOptions.UpdatesPerSecond = hostOptions.TargetFrameRate;
+        }
 
         container.Register<IWindow>(Reuse.Singleton,
             made: Made.Of(() => Silk.NET.Windowing.Window.Create(windowOptions)),

@@ -9,6 +9,11 @@ public sealed record EngineHostOptions(string WindowTitle, int WindowWidth, int 
     public int TargetFrameRate { get; init; }
 
     /// <summary>
+    /// Presentation sync. Off for benchmarks: measurement must not be quantized to the display refresh.
+    /// </summary>
+    public bool VSync { get; init; } = true;
+
+    /// <summary>
     /// When <c>true</c>, <c>ModelFactory</c> rebuilds or refreshes the sibling <c>.mesh</c> file from the
     /// source model (e.g. <c>.glb</c>) before loading it at runtime.
     /// </summary>

@@ -51,8 +51,7 @@ internal static class BcDds
             mips[i] = new BcMip(mip.Data, w, h);
         }
 
-        image = new BcImage(meta.Format, meta.SourceWidth, meta.SourceHeight, gpuWidth, gpuHeight, meta.SRgb,
-            meta.IsNormal, mips);
+        image = meta with { GpuWidth = gpuWidth, GpuHeight = gpuHeight, Mips = mips };
         return true;
     }
 

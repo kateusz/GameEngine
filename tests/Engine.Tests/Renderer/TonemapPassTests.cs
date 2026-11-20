@@ -71,6 +71,22 @@ public class TonemapPassTests
         targets.Received().Create(Arg.Is<FrameBufferSpecification>(spec => spec.Width == 32 && spec.Height == 24));
     }
 
+    [Fact]
+    public void Draw_BloomDisabled_DrawsOnlyTheCompositeAndAllocatesNoBloomTargets()
+    {
+        var pass = NewPass(out var renderer, out _, out var targets);
+        pass.BloomEnabled = false;
+
+        pass.Resolve(Scene(32, 24));
+
+        // One fullscreen triangle: the tonemap composite. No extract, no blur chain.
+        renderer.Received(1).DrawArrays(Arg.Any<IVertexArray>(), 3);
+        // The tonemap output is the only target; the three RGBA16F bloom targets stay unallocated.
+        targets.Received(1).Create(Arg.Any<FrameBufferSpecification>());
+        targets.DidNotReceive().Create(Arg.Is<FrameBufferSpecification>(spec =>
+            spec.AttachmentsSpec.Attachments.Any(a => a.TextureFormat == FrameBufferTextureFormat.RGBA16F)));
+    }
+
     private static TonemapPass NewPass(
         out IRendererAPI renderer,
         out IShaderFactory shaders,

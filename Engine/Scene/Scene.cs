@@ -144,14 +144,14 @@ internal sealed class Scene : IScene
 
     public void OnViewportResize(uint width, uint height)
     {
-        Logger.Information("Scene.OnViewportResize called: {Width}x{Height}", width, height);
+        Logger.Debug("Scene.OnViewportResize called: {Width}x{Height}", width, height);
 
         var group = Context.View<CameraComponent>();
         foreach (var (entity, cameraComponent) in group)
         {
             if (!cameraComponent.FixedAspectRatio)
             {
-                Logger.Information("Updating camera viewport for entity '{EntityName}' to {Width}x{Height}",
+                Logger.Debug("Updating camera viewport for entity '{EntityName}' to {Width}x{Height}",
                     entity.Name, width, height);
                 cameraComponent.AspectRatio = (float)width / height;
             }

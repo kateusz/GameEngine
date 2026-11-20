@@ -22,7 +22,7 @@ internal static class RuntimeMeshLodSimplifier
             return true;
 
         // Packed XYZ only — meshoptimizer position stride is 12, not the 56-byte vertex layout.
-        const int PositionStride = 12;
+        const int positionStride = 12;
         var positions = new float[vertexCount * 3];
         var attributes = new float[vertexCount * 5];
         for (var i = 0; i < vertexCount; i++)
@@ -40,9 +40,9 @@ internal static class RuntimeMeshLodSimplifier
             attributes[attribute + 4] = vertex.TexCoord.Y;
         }
 
-        var weights = new float[] { 1f, 1f, 1f, 1f, 1f };
-        const uint LockBorder = 1u << 0;
-        const float MaxRelativeError = 1f;
+        var weights = new[] { 1f, 1f, 1f, 1f, 1f };
+        const uint lockBorder = 1u << 0;
+        const float maxRelativeError = 1f;
 
         var source = submesh.Indices.ToArray();
         var previousCount = source.Length;
@@ -51,7 +51,7 @@ internal static class RuntimeMeshLodSimplifier
         {
             float scale;
             fixed (float* positionPtr = positions)
-                scale = MeshOptimizer.SimplifyScale(positionPtr, (UIntPtr)vertexCount, (UIntPtr)PositionStride);
+                scale = MeshOptimizer.SimplifyScale(positionPtr, (UIntPtr)vertexCount, (UIntPtr)positionStride);
 
             var target = (uint)System.Math.Max(12, (previousCount / 3 / 2) * 3);
             while (target >= 12 && target < previousCount * 0.75f)
@@ -67,11 +67,11 @@ internal static class RuntimeMeshLodSimplifier
                 {
                     written = MeshOptimizer.SimplifyWithAttributes(
                         destinationPtr, indexPtr, (UIntPtr)source.Length,
-                        positionPtr, (UIntPtr)vertexCount, (UIntPtr)PositionStride,
+                        positionPtr, (UIntPtr)vertexCount, (UIntPtr)positionStride,
                         attributePtr, (UIntPtr)20, weightPtr, (UIntPtr)5,
                         vertex_lock: null,
-                        (UIntPtr)target, MaxRelativeError,
-                        LockBorder, &step);
+                        (UIntPtr)target, maxRelativeError,
+                        lockBorder, &step);
                 }
 
                 int count = (int)written;
@@ -82,7 +82,7 @@ internal static class RuntimeMeshLodSimplifier
                 if (kept.Any(index => index >= (uint)vertexCount))
                     break;
 
-                if (step > MaxRelativeError)
+                if (step > maxRelativeError)
                     break;
 
                 var absolute = MathF.Max(step * scale, 1e-8f);
