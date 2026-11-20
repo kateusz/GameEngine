@@ -18,6 +18,12 @@ public sealed class AnimationGraphPanel : IEditorPanel
     public Guid? SelectedStateId { get; private set; }
     public Guid? SelectedTransitionId { get; private set; }
     internal Action? DrawPreview { get; set; }
+    internal Action? CloseRequested { get; set; }
+    internal Action? ReloadRequested { get; set; }
+    internal Guid? ActivePreviewState { get; set; }
+    internal Guid? ActivePreviewTransition { get; set; }
+    public bool IsReadOnly { get; set; }
+    internal void CloseDocument() { Document=null; ModelData=null; IsVisible=false; ClearSelection(); }
     internal void Open(AnimationControllerDocument document)
     {
         Document=document; ModelData=null; IsVisible=true; ClearSelection(); Canvas.Reset(); _error=null;
@@ -56,14 +62,14 @@ public sealed class AnimationGraphPanel : IEditorPanel
         ImGui.SetNextWindowSize(new(1100,730),ImGuiCond.FirstUseEver);
         var visible=IsVisible;
         var expanded=ImGui.Begin((Document?.IsDirty==true?"* ":"")+"Graf animacji###AnimationGraph",ref visible,ImGuiWindowFlags.NoCollapse);
-        IsVisible=visible;
+        if(!visible && CloseRequested is { } close)close(); else IsVisible=visible;
         if(expanded)
         {
             IsFocused=ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
             if(Document is not { } document)ImGui.TextWrapped("Otwórz kontroler animacji z przeglądarki zasobów albo utwórz nowy kontroler dla modelu.");
             else
             {
-                Toolbar(document);
+                ImGui.BeginDisabled(IsReadOnly); Toolbar(document);
                 var available=ImGui.GetContentRegionAvail(); var topHeight=MathF.Max(180,available.Y*.62f);
                 if(ImGui.BeginTable("graph-columns",3,ImGuiTableFlags.Resizable|ImGuiTableFlags.BordersInnerV))
                 {
@@ -75,9 +81,11 @@ public sealed class AnimationGraphPanel : IEditorPanel
                     ImGui.TableSetColumnIndex(2); ImGui.BeginChild("inspector",new(0,topHeight)); _inspector.Draw(this); ImGui.EndChild();
                     ImGui.EndTable();
                 }
+                ImGui.EndDisabled();
+                if(IsReadOnly)ImGui.TextDisabled("Edycja definicji jest wyłączona podczas gry.");
                 ImGui.SeparatorText("Podgląd modelu");
                 if(DrawPreview is { } preview)preview(); else ImGui.TextDisabled("Wybierz model z animacjami, aby uruchomić podgląd.");
-                if(IsFocused && !ImGui.GetIO().WantTextInput)
+                if(IsFocused && !IsReadOnly && !ImGui.GetIO().WantTextInput)
                 {
                     if(ImGui.GetIO().KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Z)) { if(ImGui.GetIO().KeyShift)document.Redo(); else document.Undo(); }
                     if(ImGui.GetIO().KeyCtrl && ImGui.IsKeyPressed(ImGuiKey.Y))document.Redo();
@@ -94,6 +102,7 @@ public sealed class AnimationGraphPanel : IEditorPanel
         if(ImGui.Button("Cofnij"))document.Undo(); ImGui.SameLine();
         if(ImGui.Button("Ponów"))document.Redo(); ImGui.SameLine();
         if(ImGui.Button("Dodaj stan"))DropClip("","Nowy stan",new(200,120));
+        ImGui.SameLine(); if(ImGui.Button("Reimportuj model"))ReloadRequested?.Invoke();
         ImGui.SameLine(); ImGui.TextDisabled(System.IO.Path.GetFileName(document.Path));
         var path=document.Definition.ModelPath;
         ImGui.SetNextItemWidth(-1);

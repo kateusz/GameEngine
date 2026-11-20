@@ -59,6 +59,7 @@ public static class EngineIoCContainer
 
         container.Register<IGraphics2D, Graphics2D>(Reuse.Singleton);
         container.Register<IGraphics3D, Graphics3D>(Reuse.Singleton);
+        container.Register<IGraphics3DFactory, Graphics3DFactory>(Reuse.Singleton);
         container.Register<FxaaPass>(Reuse.Singleton);
         container.Register<TonemapPass>(Reuse.Singleton);
         container.RegisterDelegate<AL>(_ => AL.GetApi(true), Reuse.Singleton);

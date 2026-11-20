@@ -101,6 +101,8 @@ public static class EditorIoCContainer
         container.RegisterMany<RecentProjectsPanel>(Reuse.Singleton);
         container.RegisterMany<KeyboardShortcutsPanel>(Reuse.Singleton);
         container.RegisterMany<global::Editor.Features.Animation.AnimationGraphPanel>(Reuse.Singleton);
+        container.Register<global::Editor.Features.Animation.AnimationPreviewRenderer>(Reuse.Singleton);
+        container.Register<global::Editor.Features.Animation.AnimationAssetSession>(Reuse.Singleton);
 
         container.Register<IEntityContextMenu, EntityContextMenu>(Reuse.Singleton);
         

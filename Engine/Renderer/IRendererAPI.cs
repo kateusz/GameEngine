@@ -10,6 +10,7 @@ namespace Engine.Renderer;
 /// Software-tracked by the renderer API: no <c>glGet</c> is issued to capture or restore it.
 /// </summary>
 public readonly record struct RenderState(bool DepthTest, bool Blend, bool DepthWrite, bool CullFace);
+public readonly record struct RenderTargetState(int DrawFramebuffer,int ReadFramebuffer,int X,int Y,int Width,int Height,int CullMode);
 
 public interface IRendererAPI
 {
@@ -47,6 +48,8 @@ public interface IRendererAPI
     /// <summary>Snapshot of the tracked toggle state, for passes that restore it on exit.</summary>
     RenderState CaptureState();
     void RestoreState(RenderState state);
+    RenderTargetState CaptureTargetState() => default;
+    void RestoreTargetState(RenderTargetState state) { }
     IUniformBuffer CreateUniformBuffer(int byteSize);
     void Init();
     int GetError();

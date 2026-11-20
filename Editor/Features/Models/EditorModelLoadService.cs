@@ -15,16 +15,22 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
     private Prepared? _active;
     private int _textureIndex;
     private int _advanceCount;
+    private readonly List<(string Path,Model Model,Action<Model?> Callback,Func<bool>? IsCurrent)> _reloading=[];
 
-    public bool IsBusy => _inFlight > 0 || _active != null || !_ready.IsEmpty;
+    public bool IsBusy => _inFlight > 0 || _active != null || !_ready.IsEmpty || _reloading.Count>0;
     public string? BusyName { get; private set; }
 
-    public void Request(string resolvedPath, Action<Model?> onReady, EditorLoadWorkMeter? meter = null)
+    public void Request(string resolvedPath, Action<Model?> onReady, EditorLoadWorkMeter? meter = null,Func<bool>? isCurrent=null) => RequestCore(resolvedPath,onReady,meter,false,isCurrent);
+
+    public void RequestReload(string resolvedPath,Action<Model?> onReady,Func<bool>? isCurrent=null) => RequestCore(resolvedPath,onReady,null,true,isCurrent);
+
+    private void RequestCore(string resolvedPath,Action<Model?> onReady,EditorLoadWorkMeter? meter,bool reload,Func<bool>? isCurrent)
     {
         var normalized = Path.GetFullPath(resolvedPath);
+        if(isCurrent?.Invoke()==false)return;
 
         // Same-session re-open: model already GPU-ready — skip Assimp/stamp/read entirely.
-        if (modelFactory.IsCached(normalized))
+        if (!reload && modelFactory.IsCached(normalized))
         {
             meter?.Advance();
             onReady(SafeCreate(normalized, null));
@@ -37,7 +43,7 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
         {
             try
             {
-                _ready.Enqueue(PrepareOnWorker(normalized, onReady, meter));
+                _ready.Enqueue(PrepareOnWorker(normalized, onReady, meter) with { Reload=reload,IsCurrent=isCurrent });
             }
             finally
             {
@@ -48,6 +54,13 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
 
     public void Pump()
     {
+        for(var i=_reloading.Count-1;i>=0;i--)
+        {
+            var pending=_reloading[i];
+            if(pending.IsCurrent?.Invoke()==false) { _reloading.RemoveAt(i); continue; }
+            if(!ReferenceEquals(modelFactory.Create(pending.Path),pending.Model))continue;
+            _reloading.RemoveAt(i); pending.Callback(pending.Model);
+        }
         if (_active == null && _ready.TryDequeue(out var prepared))
         {
             _active = prepared;
@@ -57,6 +70,7 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
 
         if (_active is not { } active)
             return;
+        if(active.IsCurrent?.Invoke()==false) { _active=null; return; }
 
         // One texture per frame. Cooked ones upload their BC sidecar; the rest arrive decoded
         // from the worker so no raster decode runs on the render thread.
@@ -83,12 +97,13 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
                 return;
         }
 
-        var model = active.Path.Length == 0 ? null : SafeCreate(active.Path, active.MeshBytes);
+        var model = active.Path.Length == 0 ? null : SafeCreate(active.Path, active.MeshBytes,active.Reload);
         active.Meter?.FillJob(active.Units, _advanceCount);
 
         try
         {
-            active.OnReady(model);
+            if(active.Reload && model is not null)_reloading.Add((active.Path,model,active.OnReady,active.IsCurrent));
+            else active.OnReady(model);
         }
         finally
         {
@@ -98,11 +113,11 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
         }
     }
 
-    private Model? SafeCreate(string path, byte[]? meshBytes)
+    private Model? SafeCreate(string path, byte[]? meshBytes,bool reload=false)
     {
         try
         {
-            return modelFactory.Create(path, meshBytes);
+            return reload && meshBytes is not null ? modelFactory.Reload(path,meshBytes) : modelFactory.Create(path, meshBytes);
         }
         catch (Exception ex)
         {
@@ -227,5 +242,6 @@ public sealed class EditorModelLoadService(IModelFactory modelFactory, ITextureF
         Action<Model?> OnReady,
         EditorLoadWorkMeter? Meter,
         int Units,
-        int PreparedUnits);
+        int PreparedUnits,
+        bool Reload=false,Func<bool>? IsCurrent=null);
 }

@@ -33,7 +33,8 @@ public class EditorLifecycle(
     IConsolePanel consolePanel,
     ViewportComponents viewport,
     IModelFactory modelFactory,
-    IWindow window)
+    IWindow window,
+    global::Editor.Features.Animation.AnimationAssetSession animationAssets)
 {
     private static readonly ILogger Logger = Log.ForContext<EditorLifecycle>();
 
@@ -49,6 +50,7 @@ public class EditorLifecycle(
 
         _projectClosingHandler = () =>
         {
+            animationAssets.ProjectClosing();
             if (sceneContext.State == SceneState.Play)
                 sceneManager.Stop();
             else
@@ -100,6 +102,7 @@ public class EditorLifecycle(
 
     public void Detach()
     {
+        animationAssets.Dispose();
         Logger.Debug("EditorLifecycle Detach.");
 
         projectManager.ProjectClosing -= _projectClosingHandler;
