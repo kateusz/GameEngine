@@ -107,7 +107,7 @@ public sealed class AnimationAssetSession : IDisposable
         Preview?.Dispose(); _renderer?.Release(); Preview=new();
         var definition=Document!.Definition;
         var valid=AnimationControllerValidator.Validate(definition,model.AnimationData).Count==0;
-        Preview.Open(model,valid ? definition with { ModelPath=model.Path } : null);
+        Preview.Open(model,valid ? definition : null);
         _runtimeSignature=Signature(definition);
         _panel.ActivePreviewState=null; _panel.ActivePreviewTransition=null;
     }
