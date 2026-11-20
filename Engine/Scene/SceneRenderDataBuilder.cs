@@ -26,7 +26,7 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
     private readonly RenderSceneData _data = new();
     private enum OpaqueSurfaceKind { UnitCube, SingleSubmesh, AllSubmeshes }
     internal readonly record struct PbrFactors(float Metallic, float Roughness, float Ao);
-    internal RenderSceneData Build(Context context, in SceneView view)
+    internal RenderSceneData Build(Context context, in SceneView view, StaticMeshCache? mergeCache = null)
     {
         _data.Clear(); FrameModels.Clear();
         try
@@ -38,7 +38,7 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
             foreach (var (entity, renderer, transform) in context.View<ModelRendererComponent, TransformComponent>())
             {
                 var world = ModelMeshPivot.ToDrawTransform(transform.GetWorldTransform(), renderer.Pivot);
-                var visible = !ShouldSkipForEntityVisibility(entity);
+                var visible = transform.EffectiveVisible;
                 var stats = new MeshPassStats();
                 var zoneCulled = visible && ShouldSkipForVisibilityZone(renderer.VisibilityZoneEntityId, context, ref stats);
                 var valid = false; var kind = default(OpaqueSurfaceKind); Model? model = null;
@@ -69,7 +69,9 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
                 _data.Objects.Add(new(entity.Id, world, visible, zoneCulled, valid, missingIndex, moving,
                     kind == OpaqueSurfaceKind.UnitCube, renderer.Color, ResolvePbr(renderer), CombineEmissive(Vector3.Zero, renderer),
                     renderer.LodBias, texture, textureFailed, renderer.TilingFactor, start, _data.Surfaces.Count - start,
-                    ObjectBounds(start, _data.Surfaces.Count)));
+                    ObjectBounds(start, _data.Surfaces.Count),
+                    visible && !zoneCulled && valid && mergeCache is not null
+                        && mergeCache.TrackAndClassifyForMerge(entity.Id, moving, world)));
                 if (visible && valid) _data.Casters.Add((entity.Id, pose));
             }
             return _data;
@@ -102,6 +104,8 @@ internal sealed class SceneRenderDataBuilder(ITextureFactory textureFactory, IMo
     {
         if (end <= start)
             return null;
+        if (end == start + 1)
+            return _data.Surfaces[start].WorldBounds;
 
         var min = new Vector3(float.PositiveInfinity);
         var max = new Vector3(float.NegativeInfinity);

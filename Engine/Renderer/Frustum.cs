@@ -36,8 +36,10 @@ internal readonly struct Frustum
 
     public bool IsOutside(Aabb worldBounds)
     {
-        if (!float.IsFinite(worldBounds.Min.X) || !float.IsFinite(worldBounds.Min.Y) || !float.IsFinite(worldBounds.Min.Z)
-            || !float.IsFinite(worldBounds.Max.X) || !float.IsFinite(worldBounds.Max.Y) || !float.IsFinite(worldBounds.Max.Z))
+        var min = worldBounds.Min;
+        var max = worldBounds.Max;
+        if (!float.IsFinite(min.X) || !float.IsFinite(min.Y) || !float.IsFinite(min.Z)
+            || !float.IsFinite(max.X) || !float.IsFinite(max.Y) || !float.IsFinite(max.Z))
             return false;
 
         // Plane p-vertex test: box is outside when its farthest corner is behind the plane.
@@ -45,9 +47,9 @@ internal readonly struct Frustum
         {
             var normal = plane.Normal;
             var farthest = new Vector3(
-                normal.X >= 0f ? worldBounds.Max.X : worldBounds.Min.X,
-                normal.Y >= 0f ? worldBounds.Max.Y : worldBounds.Min.Y,
-                normal.Z >= 0f ? worldBounds.Max.Z : worldBounds.Min.Z);
+                normal.X >= 0f ? max.X : min.X,
+                normal.Y >= 0f ? max.Y : min.Y,
+                normal.Z >= 0f ? max.Z : min.Z);
             if (Plane.DotCoordinate(plane, farthest) < -OutsideEpsilon)
                 return true;
         }

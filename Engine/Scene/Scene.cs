@@ -409,9 +409,7 @@ internal sealed class Scene : IScene
             transform.EffectiveVisible = effective;
 
             // Row-vector convention: local then parent → local * parentWorld
-            var world = transform.GetTransform() * parentWorld;
-            transform.SetWorldTransform(world);
-            parentWorld = world;
+            parentWorld = transform.UpdateWorldTransform(parentWorld);
         }
 
         foreach (var child in GetChildren(entity))
