@@ -17,7 +17,8 @@ public static class BenchmarkHost
         container.Resolve<IProjectContext>().Apply(AppContext.BaseDirectory);
         EngineIoCContainer.RegisterWindowing(container, new EngineHostOptions("Benchmark", 1280, 720)
         {
-            EnsureRuntimeMeshSiblingOnLoad = true
+            EnsureRuntimeMeshSiblingOnLoad = true,
+            VSync = false
         });
         ImGuiIoCContainer.Register(container);
         container.Register<BenchmarkLayer>(Reuse.Singleton);
@@ -44,7 +45,8 @@ public static class BenchmarkHost
         EngineIoCContainer.RegisterWindowing(container, new EngineHostOptions("PerfRun", cli.Width, cli.Height)
         {
             EnsureRuntimeMeshSiblingOnLoad = true,
-            TargetFrameRate = cli.TargetFrameRate
+            TargetFrameRate = cli.TargetFrameRate,
+            VSync = false
         });
         container.RegisterInstance(cli);
         container.RegisterInstance<IImGuiLayer>(new HeadlessImGuiLayer());

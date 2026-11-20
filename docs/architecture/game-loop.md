@@ -141,6 +141,18 @@ var elapsed = TimeSpan.FromSeconds(deltaTime);
 
 Caps frame delta at 250ms and logs a warning on spikes. This prevents physics explosions and large position jumps when the application resumes from a debugger breakpoint or system sleep.
 
+### CLI Benchmark Frame Timing
+
+`Benchmark/Cli/CliBenchmarkLayer.cs` samples a monotonic timestamp at consecutive update entries.
+Each sample covers the preceding completed frame, including layer rendering, presentation and any
+frame limiter wait. Asset/scene creation is excluded, and the warmup boundary starts a new measurement
+window. Timing uses the clock rather than the simulation delta so the 250 ms clamp does not hide stalls.
+
+CLI JSON reports `frameTimeSource: "update-interval"`. Its frame-time percentiles and `.frames.csv`
+contain these complete intervals; overall `avgFps` and `avgFrameTimeMs` use all measured frames.
+Per-iteration averages remain available separately. Older reports without `frameTimeSource` measured
+only `_run.Tick`, so their reported FPS/percentiles are not directly comparable to the corrected values.
+
 ### Layer Processing Order
 
 `PushLayer` inserts at index 0; `PushOverlay` appends. A typical editor stack:
@@ -193,7 +205,7 @@ graph TD
 
 - **Edit mode**: Scene renders via `SceneRenderPipeline` — draws sprites and subtextures without running physics or scripts
 - **Play mode**: Delegates to `SystemManager.Update()` — all ECS systems execute in priority order
-- **Mouse picking**: Framebuffer has a `RED_INTEGER` attachment storing entity IDs per pixel; `ReadPixel()` identifies the clicked entity
+- **Mouse picking**: Framebuffer has a `RED_INTEGER` attachment storing entity IDs per pixel; hover uses an asynchronous PBO read (`BeginPixelRead`/`TryReadPixelAsync`, one frame late), clicks use `ReadPixel()` for an exact hit
 
 ### GameLayer Frame Tick
 

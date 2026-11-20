@@ -131,6 +131,47 @@ public class RenderStateContractTests(HeadlessGraphicsContextFixture fixture)
     }
 
     [GraphicsFact]
+    public void FullscreenPasses_RestoreTheStateTheyFound_InsteadOfForcingItBackOn()
+    {
+        var api = fixture.RendererApi;
+        using var source = fixture.FrameBufferFactory.Create(FrameBufferFactory.SceneTarget(16, 16));
+        using var dest = fixture.FrameBufferFactory.Create(new FrameBufferSpecification(16, 16)
+        {
+            AttachmentsSpec = new FrameBufferAttachmentSpecification([
+                new FrameBufferTextureSpecification(FrameBufferTextureFormat.RGBA8)
+            ])
+        });
+        using var tonemap = new TonemapPass(api, fixture.ShaderFactory, fixture.VertexArrayFactory, fixture.FrameBufferFactory);
+        tonemap.BloomEnabled = false;
+        tonemap.Available.ShouldBeTrue();
+        using var fxaa = new FxaaPass(api, fixture.ShaderFactory, fixture.VertexArrayFactory, fixture.FrameBufferFactory);
+        fxaa.Init();
+        fxaa.Available.ShouldBeTrue();
+
+        // A pass that ran earlier left culling and blending off; a fullscreen pass must not turn them on.
+        api.SetFaceCulling(false);
+        api.SetBlend(false);
+        api.SetDepthTest(false);
+        var expected = api.CaptureState();
+        expected.ShouldBe(new RenderState(DepthTest: false, Blend: false, DepthWrite: true, CullFace: false));
+
+        tonemap.Draw(source.GetColorAttachmentRendererId(), 16, 16, dest);
+        api.CaptureState().ShouldBe(expected);
+
+        fxaa.Apply(source.GetColorAttachmentRendererId(), 16, 16, dest);
+        api.CaptureState().ShouldBe(expected);
+
+        api.SetFaceCulling(true);
+        api.SetBlend(true);
+        api.SetDepthTest(true);
+        var restored = api.CaptureState();
+
+        tonemap.Draw(source.GetColorAttachmentRendererId(), 16, 16, dest);
+        fxaa.Apply(source.GetColorAttachmentRendererId(), 16, 16, dest);
+        api.CaptureState().ShouldBe(restored);
+    }
+
+    [GraphicsFact]
     public void Instancing_RecreatedVaosAndDifferentRendererBuffers_KeepAttributesAndPicking()
     {
         var gl = SilkNetContext.GL;

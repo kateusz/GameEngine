@@ -20,15 +20,15 @@ internal sealed class EnvironmentLighting(IRendererAPI rendererApi, IShaderFacto
     private IShader _brdfShader = null!;
     private Mesh _cubeMesh = null!;
     private uint _skyCubemap;
-    private uint _irradiance;
-    private uint _prefilter;
     private uint _brdfLut;
     private string _skySource = "";
     private bool _disposed;
 
-    public bool HasIbl => _irradiance != 0 && _prefilter != 0 && _brdfLut != 0;
-    public uint Irradiance => _irradiance;
-    public uint Prefilter => _prefilter;
+    public bool HasIbl => Irradiance != 0 && Prefilter != 0 && BrdfLut != 0;
+    public uint Irradiance { get; private set; }
+
+    public uint Prefilter { get; private set; }
+
     public uint BrdfLut => _brdfLut;
 
     public void Init(Mesh cubeMesh)
@@ -94,8 +94,8 @@ internal sealed class EnvironmentLighting(IRendererAPI rendererApi, IShaderFacto
 
             ClearSky();
             _skyCubemap = environment;
-            _irradiance = capture.IrradianceId;
-            _prefilter = capture.PrefilterId;
+            Irradiance = capture.IrradianceId;
+            Prefilter = capture.PrefilterId;
             _skySource = path;
         }
     }
@@ -188,13 +188,13 @@ internal sealed class EnvironmentLighting(IRendererAPI rendererApi, IShaderFacto
         rendererApi.BindTextureCube(0, 14);
         if (_skyCubemap != 0)
             rendererApi.DeleteTexture(_skyCubemap);
-        if (_irradiance != 0)
-            rendererApi.DeleteTexture(_irradiance);
-        if (_prefilter != 0)
-            rendererApi.DeleteTexture(_prefilter);
+        if (Irradiance != 0)
+            rendererApi.DeleteTexture(Irradiance);
+        if (Prefilter != 0)
+            rendererApi.DeleteTexture(Prefilter);
         _skyCubemap = 0;
-        _irradiance = 0;
-        _prefilter = 0;
+        Irradiance = 0;
+        Prefilter = 0;
         _skySource = "";
     }
 

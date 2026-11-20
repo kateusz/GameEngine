@@ -24,6 +24,10 @@ public class EditorPreferences : IEditorPreferences
     public bool ShowColliderBounds { get; set; }
     public bool ShowFPS { get; set; } = true;
     public bool Fxaa { get; set; } = true;
+    public bool Bloom { get; set; } = true;
+
+    /// <summary>Scene MSAA sample count; 0 or 1 disables multisampling.</summary>
+    public int MsaaSamples { get; set; }
     public int SunShadowResolution { get; set; } = 1024;
     public int PointShadowResolution { get; set; } = 512;
     public float ShadowDistance { get; set; } = 50f;

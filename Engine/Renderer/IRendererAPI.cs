@@ -5,6 +5,12 @@ using System.Numerics;
 
 namespace Engine.Renderer;
 
+/// <summary>
+/// The GL state that fullscreen passes toggle and must hand back unchanged.
+/// Software-tracked by the renderer API: no <c>glGet</c> is issued to capture or restore it.
+/// </summary>
+public readonly record struct RenderState(bool DepthTest, bool Blend, bool DepthWrite, bool CullFace);
+
 public interface IRendererAPI
 {
     void SetClearColor(Vector4 color);
@@ -38,6 +44,9 @@ public interface IRendererAPI
     void SetCullFrontFaces(bool cullFront);
     void SetPolygonMode(PolygonMode mode);
     void SetViewport(int x, int y, uint width, uint height);
+    /// <summary>Snapshot of the tracked toggle state, for passes that restore it on exit.</summary>
+    RenderState CaptureState();
+    void RestoreState(RenderState state);
     IUniformBuffer CreateUniformBuffer(int byteSize);
     void Init();
     int GetError();

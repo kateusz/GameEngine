@@ -15,6 +15,10 @@ internal abstract class FrameBuffer : IFrameBuffer
 
     public abstract void Resize(uint width, uint height);
     public abstract int ReadPixel(int attachmentIndex, int x, int y);
+    public abstract void BeginPixelRead(int attachmentIndex, int x, int y);
+    public abstract bool TryReadPixelAsync(out int value);
+    public abstract bool IsMultisampled { get; }
+    public abstract IFrameBuffer? ResolveMultisampled();
     public abstract void ClearAttachment(int attachmentIndex, int value);
     public abstract void BindDepthCubemapFace(int face);
 

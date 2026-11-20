@@ -15,6 +15,13 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 {
     private static readonly ILogger Logger = Log.ForContext<OpenGLRendererApi>();
     private static bool _brdfLutWarned;
+
+    // Software mirror of the toggleable GL state: Init turns these on, setters keep it in sync.
+    private bool _depthTest = true;
+    private bool _blend = true;
+    private bool _depthWrite = true;
+    private bool _cullFace = true;
+
     public void SetClearColor(Vector4 color)
     {
         SilkNetContext.GL.ClearColor(color.X, color.Y, color.Z, color.W);
@@ -287,6 +294,7 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 
     public void SetDepthTest(bool enabled)
     {
+        _depthTest = enabled;
         if (enabled)
         {
             SilkNetContext.GL.Enable(EnableCap.DepthTest);
@@ -300,6 +308,7 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 
     public void SetBlend(bool enabled)
     {
+        _blend = enabled;
         if (enabled)
             SilkNetContext.GL.Enable(EnableCap.Blend);
         else
@@ -318,6 +327,7 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 
     public void SetFaceCulling(bool enabled)
     {
+        _cullFace = enabled;
         if (enabled)
         {
             SilkNetContext.GL.Enable(EnableCap.CullFace);
@@ -335,8 +345,23 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 
     public void SetDepthWrite(bool enabled)
     {
+        _depthWrite = enabled;
         SilkNetContext.GL.DepthMask(enabled);
         OpenGLDebug.CheckError(SilkNetContext.GL, "SetDepthWrite");
+    }
+
+    public RenderState CaptureState() => new(_depthTest, _blend, _depthWrite, _cullFace);
+
+    public void RestoreState(RenderState state)
+    {
+        if (_depthTest != state.DepthTest)
+            SetDepthTest(state.DepthTest);
+        if (_blend != state.Blend)
+            SetBlend(state.Blend);
+        if (_depthWrite != state.DepthWrite)
+            SetDepthWrite(state.DepthWrite);
+        if (_cullFace != state.CullFace)
+            SetFaceCulling(state.CullFace);
     }
 
     public void SetPolygonMode(Renderer.PolygonMode mode)

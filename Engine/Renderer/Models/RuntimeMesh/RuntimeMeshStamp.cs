@@ -8,12 +8,6 @@ internal readonly record struct RuntimeMeshStamp(
     uint ImporterVersion,
     uint PostProcessFlags)
 {
-    public bool Matches(RuntimeMeshStamp other) =>
-        SourceSize == other.SourceSize
-        && ImporterVersion == other.ImporterVersion
-        && PostProcessFlags == other.PostProcessFlags
-        && SourceSha256.AsSpan().SequenceEqual(other.SourceSha256);
-
     public static RuntimeMeshStamp FromFile(string sourcePath)
     {
         var bytes = File.ReadAllBytes(sourcePath);

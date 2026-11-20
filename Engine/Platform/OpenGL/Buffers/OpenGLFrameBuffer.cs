@@ -20,6 +20,11 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
     private uint _depthAttachment;
     private readonly FrameBufferTextureSpecification _depthAttachmentSpec;
     private readonly FrameBufferSpecification _specification;
+    private IFrameBuffer? _resolve;
+
+    // One 4-byte pack buffer plus a fence: the read is queued, never awaited on the render thread.
+    private uint _pixelPackBuffer;
+    private nint _pixelFence;
 
     public OpenGLFrameBuffer(FrameBufferSpecification spec)
     {
@@ -75,6 +80,10 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
 
     public override int ReadPixel(int attachmentIndex, int x, int y)
     {
+        // A multisampled target cannot be read directly; the resolve holds the averaged value.
+        if (IsMultisampled)
+            return ResolveMultisampled()!.ReadPixel(attachmentIndex, x, y);
+
         // Validate attachment index
         if (attachmentIndex < 0 || attachmentIndex >= _colorAttachmentSpecs.Count)
         {
@@ -115,6 +124,136 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
 
             return redValue;
         }
+    }
+
+    public override void BeginPixelRead(int attachmentIndex, int x, int y)
+    {
+        // A multisampled target has no readable samples; the resolve holds the averaged value.
+        if (IsMultisampled)
+        {
+            ResolveMultisampled()!.BeginPixelRead(attachmentIndex, x, y);
+            return;
+        }
+
+        if (attachmentIndex < 0 || attachmentIndex >= _colorAttachmentSpecs.Count
+            || x < 0 || x >= _specification.Width || y < 0 || y >= _specification.Height)
+            return;
+
+        var gl = SilkNetContext.GL;
+        if (_pixelPackBuffer == 0)
+        {
+            _pixelPackBuffer = gl.GenBuffer();
+            gl.BindBuffer(BufferTargetARB.PixelPackBuffer, _pixelPackBuffer);
+            unsafe { gl.BufferData(BufferTargetARB.PixelPackBuffer, 4, null, BufferUsageARB.StreamRead); }
+        }
+
+        var previousFbo = gl.GetInteger(GLEnum.ReadFramebufferBinding);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _rendererId);
+        gl.ReadBuffer(GLEnum.ColorAttachment0 + attachmentIndex);
+        gl.BindBuffer(BufferTargetARB.PixelPackBuffer, _pixelPackBuffer);
+        unsafe { gl.ReadPixels(x, y, 1, 1, GLEnum.RedInteger, PixelType.Int, null); }
+        gl.BindBuffer(BufferTargetARB.PixelPackBuffer, 0);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, (uint)previousFbo);
+
+        // The fence tells us when that copy landed; nothing here waits for it.
+        if (_pixelFence != 0)
+            gl.DeleteSync(_pixelFence);
+        _pixelFence = gl.FenceSync(SyncCondition.SyncGpuCommandsComplete, SyncBehaviorFlags.None);
+        OpenGLDebug.CheckError(gl, "BeginPixelRead");
+    }
+
+    public override bool TryReadPixelAsync(out int value)
+    {
+        value = 0;
+        if (IsMultisampled)
+            return _resolve is not null && _resolve.TryReadPixelAsync(out value);
+        if (_pixelFence == 0 || _pixelPackBuffer == 0)
+            return false;
+
+        var gl = SilkNetContext.GL;
+        var status = gl.ClientWaitSync(_pixelFence, SyncObjectMask.Bit, 0);
+        if (status is not (GLEnum.AlreadySignaled or GLEnum.ConditionSatisfied))
+        {
+            // TimeoutExpired: keep the request; WaitFailed: drop it rather than spin forever.
+            if (status != GLEnum.TimeoutExpired)
+            {
+                gl.DeleteSync(_pixelFence);
+                _pixelFence = 0;
+            }
+            return false;
+        }
+
+        var mapped = false;
+        gl.BindBuffer(BufferTargetARB.PixelPackBuffer, _pixelPackBuffer);
+        unsafe
+        {
+            var data = gl.MapBufferRange(BufferTargetARB.PixelPackBuffer, 0, 4, MapBufferAccessMask.ReadBit);
+            if (data != null)
+            {
+                value = *(int*)data;
+                gl.UnmapBuffer(BufferTargetARB.PixelPackBuffer);
+                mapped = true;
+            }
+        }
+        gl.BindBuffer(BufferTargetARB.PixelPackBuffer, 0);
+        gl.DeleteSync(_pixelFence);
+        _pixelFence = 0;
+        OpenGLDebug.CheckError(gl, "TryReadPixelAsync");
+        return mapped;
+    }
+
+    public override bool IsMultisampled => _specification.Samples > 1;
+
+    public override IFrameBuffer? ResolveMultisampled()
+    {
+        if (!IsMultisampled)
+            return null;
+
+        if (_resolve is not OpenGLFrameBuffer resolve)
+        {
+            resolve = new OpenGLFrameBuffer(new FrameBufferSpecification(
+                _specification.Width,
+                _specification.Height,
+                samples: 1)
+            {
+                AttachmentsSpec = _specification.AttachmentsSpec
+            });
+            _resolve = resolve;
+        }
+        else
+        {
+            var resolved = resolve.GetSpecification();
+            if (resolved.Width != _specification.Width || resolved.Height != _specification.Height)
+                resolve.Resize(_specification.Width, _specification.Height);
+        }
+
+        var gl = SilkNetContext.GL;
+        var previousDraw = gl.GetInteger(GLEnum.DrawFramebufferBinding);
+        var previousRead = gl.GetInteger(GLEnum.ReadFramebufferBinding);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, _rendererId);
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, resolve._rendererId);
+
+        var width = (int)_specification.Width;
+        var height = (int)_specification.Height;
+        for (var i = 0; i < _colorAttachments.Length; i++)
+        {
+            gl.ReadBuffer(GLEnum.ColorAttachment0 + i);
+            gl.DrawBuffer(GLEnum.ColorAttachment0 + i);
+            gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.ColorBufferBit,
+                BlitFramebufferFilter.Nearest);
+        }
+
+        if (_depthAttachment != 0)
+            gl.BlitFramebuffer(0, 0, width, height, 0, 0, width, height, ClearBufferMask.DepthBufferBit,
+                BlitFramebufferFilter.Nearest);
+
+        // The per-attachment loop narrowed both read and draw buffers; restore them for later binds.
+        gl.ReadBuffer(GLEnum.ColorAttachment0);
+        resolve.DrawBuffers();
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer, (uint)previousDraw);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer, (uint)previousRead);
+        OpenGLDebug.CheckError(gl, "ResolveMultisampled");
+        return resolve;
     }
 
     public override void ClearAttachment(int attachmentIndex, int value)
@@ -167,6 +306,13 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
     private void Invalidate()
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
+
+        // The attachment names die with this allocation; a queued read would map stale memory.
+        if (_pixelFence != 0)
+        {
+            SilkNetContext.GL.DeleteSync(_pixelFence);
+            _pixelFence = 0;
+        }
         var gl = SilkNetContext.GL;
         var draw = (uint)gl.GetInteger(GLEnum.DrawFramebufferBinding);
         var read = (uint)gl.GetInteger(GLEnum.ReadFramebufferBinding);
@@ -244,7 +390,9 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
             switch (_depthAttachmentSpec.TextureFormat)
             {
                 case FrameBufferTextureFormat.DEPTH24STENCIL8:
-                    SilkNetContext.GL.BindTexture(TextureTarget.Texture2D, _depthAttachment);
+                    SilkNetContext.GL.BindTexture(
+                        _specification.Samples > 1 ? TextureTarget.Texture2DMultisample : TextureTarget.Texture2D,
+                        _depthAttachment);
                     AttachDepthTexture(_depthAttachment, _specification.Samples, GLEnum.Depth24Stencil8, FramebufferAttachment.DepthStencilAttachment, _specification.Width, _specification.Height);
                     break;
                 case FrameBufferTextureFormat.DepthComponent:
@@ -305,7 +453,10 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
 
     private unsafe void AttachColorTexture(int attachmentIndex)
     {
-        SilkNetContext.GL.BindTexture(TextureTarget.Texture2D, _colorAttachments[attachmentIndex]);
+        var multisampled = _specification.Samples > 1;
+        SilkNetContext.GL.BindTexture(
+            multisampled ? TextureTarget.Texture2DMultisample : TextureTarget.Texture2D,
+            _colorAttachments[attachmentIndex]);
         OpenGLDebug.CheckError(SilkNetContext.GL, $"BindTexture (color attachment {attachmentIndex})");
 
         InternalFormat internalFormat;
@@ -331,6 +482,19 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
             default:
                 throw new NotSupportedException(
                     $"Unsupported texture format: {_colorAttachmentSpecs[attachmentIndex].TextureFormat}");
+        }
+
+        if (multisampled)
+        {
+            // Filter and wrap are ignored for multisampled targets: samples are always point-sampled.
+            SilkNetContext.GL.TexImage2DMultisample(TextureTarget.Texture2DMultisample, _specification.Samples,
+                internalFormat, _specification.Width, _specification.Height, false);
+            OpenGLDebug.CheckError(SilkNetContext.GL, $"TexImage2DMultisample (color attachment {attachmentIndex})");
+            SilkNetContext.GL.FramebufferTexture2D(FramebufferTarget.Framebuffer,
+                FramebufferAttachment.ColorAttachment0 + attachmentIndex, TextureTarget.Texture2DMultisample,
+                _colorAttachments[attachmentIndex], 0);
+            OpenGLDebug.CheckError(SilkNetContext.GL, $"FramebufferTexture2D (multisampled color {attachmentIndex})");
+            return;
         }
 
         // Create our texture and upload the image data.
@@ -502,6 +666,21 @@ internal sealed class OpenGLFrameBuffer : FrameBuffer
 
         try
         {
+            _resolve?.Dispose();
+            _resolve = null;
+
+            if (_pixelFence != 0)
+            {
+                SilkNetContext.GL.DeleteSync(_pixelFence);
+                _pixelFence = 0;
+            }
+
+            if (_pixelPackBuffer != 0)
+            {
+                SilkNetContext.GL.DeleteBuffer(_pixelPackBuffer);
+                _pixelPackBuffer = 0;
+            }
+
             if (_colorAttachments != null && _colorAttachments.Length > 0)
             {
                 foreach (var attachment in _colorAttachments)

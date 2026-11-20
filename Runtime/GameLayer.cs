@@ -88,9 +88,12 @@ public class GameLayer(
         if (hdr == null)
             return;
 
+        // Single-sample today; resolves as soon as the scene target gains MSAA samples.
+        var sceneTarget = hdr.ResolveMultisampled() ?? hdr;
+
         if (fxaaPass.Available)
         {
-            var ldr = tonemapPass.Resolve(hdr);
+            var ldr = tonemapPass.Resolve(sceneTarget);
             if (ldr == null)
                 return;
 
@@ -99,8 +102,8 @@ public class GameLayer(
         }
         else
         {
-            var hdrSize = hdr.GetSpecification();
-            tonemapPass.Draw(hdr.GetColorAttachmentRendererId(), hdrSize.Width, hdrSize.Height, dest: null);
+            var hdrSize = sceneTarget.GetSpecification();
+            tonemapPass.Draw(sceneTarget.GetColorAttachmentRendererId(), hdrSize.Width, hdrSize.Height, dest: null);
         }
     }
 

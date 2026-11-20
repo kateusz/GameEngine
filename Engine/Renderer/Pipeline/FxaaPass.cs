@@ -79,6 +79,7 @@ public sealed class FxaaPass(
             rendererApi.BindDefaultFramebuffer();
 
         rendererApi.SetViewport(0, 0, width, height);
+        var savedState = rendererApi.CaptureState();
         rendererApi.SetDepthTest(false);
         rendererApi.SetBlend(false);
         rendererApi.SetFaceCulling(false);
@@ -94,9 +95,7 @@ public sealed class FxaaPass(
         }
         finally
         {
-            rendererApi.SetDepthTest(true);
-            rendererApi.SetBlend(true);
-            rendererApi.SetFaceCulling(true);
+            rendererApi.RestoreState(savedState);
             dest?.Unbind();
         }
     }

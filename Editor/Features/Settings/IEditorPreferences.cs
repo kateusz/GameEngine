@@ -28,6 +28,16 @@ public interface IEditorPreferences : IDisposable
     /// </summary>
     bool Fxaa { get; set; }
 
+    /// <summary>
+    /// Gets or sets whether the viewport runs bloom.
+    /// </summary>
+    bool Bloom { get; set; }
+
+    /// <summary>
+    /// Gets or sets the scene MSAA sample count; 0 disables multisampling.
+    /// </summary>
+    int MsaaSamples { get; set; }
+
     int SunShadowResolution { get; set; }
     int PointShadowResolution { get; set; }
     float ShadowDistance { get; set; }

@@ -5,19 +5,18 @@ namespace Engine.Renderer.Pipeline;
 /// <summary>Owns directional and point-shadow GPU targets for one render host / scene.</summary>
 public sealed class ShadowMapStore(IFrameBufferFactory frameBuffers) : IDisposable
 {
-    private IFrameBuffer? _directional;
     private readonly Dictionary<int, IFrameBuffer> _pointByEntity = new();
     private ShadowQuality? _quality;
     private bool _disposed;
 
-    public IFrameBuffer? Directional => _directional;
+    public IFrameBuffer? Directional { get; private set; }
 
     public IFrameBuffer GetOrCreateDirectional(ShadowQuality quality)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         SyncQuality(quality);
-        if (_directional != null)
-            return _directional;
+        if (Directional != null)
+            return Directional;
 
         var tile = (uint)quality.DirectionalResolution;
         var size = tile * (uint)quality.Cascades;
@@ -31,8 +30,8 @@ public sealed class ShadowMapStore(IFrameBufferFactory frameBuffers) : IDisposab
                 }
             ])
         };
-        _directional = frameBuffers.Create(spec);
-        return _directional;
+        Directional = frameBuffers.Create(spec);
+        return Directional;
     }
 
     public IFrameBuffer GetOrCreatePoint(int entityId, ShadowQuality quality)
@@ -70,8 +69,8 @@ public sealed class ShadowMapStore(IFrameBufferFactory frameBuffers) : IDisposab
         if (next.DirectionalResolution != previous.DirectionalResolution
             || next.Cascades != previous.Cascades)
         {
-            _directional?.Dispose();
-            _directional = null;
+            Directional?.Dispose();
+            Directional = null;
         }
 
         if (next.PointResolution != previous.PointResolution)
@@ -86,8 +85,8 @@ public sealed class ShadowMapStore(IFrameBufferFactory frameBuffers) : IDisposab
 
     public void Clear()
     {
-        _directional?.Dispose();
-        _directional = null;
+        Directional?.Dispose();
+        Directional = null;
         foreach (var map in _pointByEntity.Values)
             map.Dispose();
         _pointByEntity.Clear();
