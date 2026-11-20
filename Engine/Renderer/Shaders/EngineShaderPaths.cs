@@ -5,6 +5,10 @@ internal static class EngineShaderPaths
     public static (string Vert, string Frag) Resolve(ShaderId shader)
     {
         var dir = Path.Combine(AppContext.BaseDirectory, "assets", "shaders", "OpenGL");
+        if (shader==ShaderId.SkinnedModel) return (Path.Combine(dir,"skinnedModel.vert"),Path.Combine(dir,"modelShader.frag"));
+        if (shader==ShaderId.SkinnedDepth) return (Path.Combine(dir,"skinnedDepth.vert"),Path.Combine(dir,"depth.frag"));
+        if (shader==ShaderId.SkinnedPointDepth) return (Path.Combine(dir,"skinnedPointDepth.vert"),Path.Combine(dir,"pointDepth.frag"));
+        if (shader==ShaderId.SkinnedEmissive) return (Path.Combine(dir,"skinnedModel.vert"),Path.Combine(dir,"emissive.frag"));
         if (shader == ShaderId.SelectionOutline)
             return (Path.Combine(dir, "fxaa.vert"), Path.Combine(dir, "selectionOutline.frag"));
         if (shader == ShaderId.EquirectToCube)

@@ -65,6 +65,13 @@ internal sealed class OpenGLVertexBuffer : IVertexBuffer
         }
     }
 
+    public OpenGLVertexBuffer(ReadOnlySpan<SkinVertex> vertices)
+    {
+        if (vertices.IsEmpty) throw new ArgumentException("Skin vertices must not be empty.",nameof(vertices));
+        var bytes=MemoryMarshal.AsBytes(vertices);
+        unsafe { fixed (byte* data=bytes) Allocate((uint)bytes.Length,BufferUsageARB.StaticDraw,data); }
+    }
+
     private unsafe void Allocate(uint size, BufferUsageARB usage, void* data)
     {
         switch (size)

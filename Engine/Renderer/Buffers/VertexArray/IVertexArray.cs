@@ -6,5 +6,6 @@ public interface IVertexArray : IBindable
     public IIndexBuffer IndexBuffer { get; }
     
     void AddVertexBuffer(IVertexBuffer vertexBuffer);
+    void AddVertexBuffer(IVertexBuffer vertexBuffer, uint firstAttribute);
     void SetIndexBuffer(IIndexBuffer indexBuffer);
 }

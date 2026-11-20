@@ -38,6 +38,9 @@ internal sealed class OpenGLVertexArray : IVertexArray
     }
 
     public void AddVertexBuffer(IVertexBuffer vertexBuffer)
+        => AddVertexBuffer(vertexBuffer,0);
+
+    public void AddVertexBuffer(IVertexBuffer vertexBuffer,uint firstAttribute)
     {
         SilkNetContext.GL.BindVertexArray(RendererId);
 
@@ -53,14 +56,15 @@ internal sealed class OpenGLVertexArray : IVertexArray
             unsafe
             {
                 var element = layout.Elements[index];
+                var attribute=firstAttribute+(uint)index;
 
                 switch (element.Type.ToBaseType())
                 {
                     case DataType.Float:
                     {
-                        SilkNetContext.GL.EnableVertexAttribArray((uint)index);
+                        SilkNetContext.GL.EnableVertexAttribArray(attribute);
                         OpenGLDebug.CheckError(SilkNetContext.GL, $"EnableVertexAttribArray({index})");
-                        SilkNetContext.GL.VertexAttribPointer((uint)index,
+                        SilkNetContext.GL.VertexAttribPointer(attribute,
                             element.Type.GetComponentCount(),
                             element.Type.ToBaseType().ToGLType(),
                             element.Normalized,
@@ -74,9 +78,9 @@ internal sealed class OpenGLVertexArray : IVertexArray
                     case DataType.Byte:
                     case DataType.UnsignedByte:
                     {
-                        SilkNetContext.GL.EnableVertexAttribArray((uint)index);
+                        SilkNetContext.GL.EnableVertexAttribArray(attribute);
                         OpenGLDebug.CheckError(SilkNetContext.GL, $"EnableVertexAttribArray({index})");
-                        SilkNetContext.GL.VertexAttribIPointer((uint)index,
+                        SilkNetContext.GL.VertexAttribIPointer(attribute,
                             element.Type.GetComponentCount(),
                             element.Type.ToBaseType().ToGLEnum(),
                             (uint)layout.Stride,
