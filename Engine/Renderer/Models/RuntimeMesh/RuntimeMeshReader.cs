@@ -34,22 +34,34 @@ internal static class RuntimeMeshReader
         if (!ValidateTableOffsets(span, header))
             return false;
 
+        var geometryFile = header.AnimationOffset > 0 ? file[..(int)header.AnimationOffset] : file;
+        var geometrySpan = geometryFile.AsSpan();
+
         var meshes = new List<SourceSubmesh>((int)header.MeshCount);
-        if (!TryReadMeshTable(file, header, meshes))
+        if (!TryReadMeshTable(geometryFile, header, meshes))
             return false;
 
         var nodes = new List<SourceNode>((int)header.NodeCount);
-        if (!TryReadNodeTable(span, header, nodes, (int)header.MeshCount, (int)header.LightCount))
+        if (!TryReadNodeTable(geometrySpan, header, nodes, (int)header.MeshCount, (int)header.LightCount))
             return false;
 
         var lights = new List<SourceLight>((int)header.LightCount);
-        if (!TryReadLightTable(span, header, lights))
+        if (!TryReadLightTable(geometrySpan, header, lights))
             return false;
 
         if (!ValidateNodeTree(nodes))
             return false;
 
         model = new SourceModel(meshes, nodes, lights);
+        if (header.AnimationLength > 0)
+        {
+            if (!RuntimeMeshAnimationCodec.TryDecode(span.Slice((int)header.AnimationOffset, (int)header.AnimationLength), model, out var animation))
+            {
+                model = null;
+                return false;
+            }
+            model.AnimationData = animation;
+        }
         return true;
     }
 
@@ -68,7 +80,9 @@ internal static class RuntimeMeshReader
         ulong MeshTableOffset,
         ulong NodeTableOffset,
         ulong LightTableOffset,
-        uint Version);
+        uint Version,
+        ulong AnimationOffset,
+        uint AnimationLength);
 
     private static bool TryReadHeader(ReadOnlySpan<byte> file, out Header header)
     {
@@ -82,7 +96,7 @@ internal static class RuntimeMeshReader
 
         var reader = new RuntimeMeshBinaryReader(file);
         reader.Seek(RuntimeMeshFormat.Magic.Length);
-        if (!reader.TryReadUInt32(out var version) || version is not (1 or 2))
+        if (!reader.TryReadUInt32(out var version) || version is not (1 or 2 or 3))
             return false;
         if (!reader.TryReadUInt64(out var fileSize))
             return false;
@@ -112,9 +126,14 @@ internal static class RuntimeMeshReader
             return false;
         if (!reader.TryReadUInt64(out var lightOffset))
             return false;
-        if (!reader.TryReadBytes(RuntimeMeshFormat.HeaderReservedBytes, out var reserved)
-            || !reserved.SequenceEqual(new byte[RuntimeMeshFormat.HeaderReservedBytes]))
-            return false;
+        ulong animationOffset = 0;
+        uint animationLength = 0;
+        if (version >= 3)
+        {
+            if (!reader.TryReadUInt64(out animationOffset) || !reader.TryReadUInt32(out animationLength)) return false;
+        }
+        else if (!reader.TryReadBytes(RuntimeMeshFormat.HeaderReservedBytes, out var reserved)
+                 || !reserved.SequenceEqual(new byte[RuntimeMeshFormat.HeaderReservedBytes])) return false;
 
         header = new Header(
             fileSize,
@@ -128,7 +147,9 @@ internal static class RuntimeMeshReader
             meshOffset,
             nodeOffset,
             lightOffset,
-            version);
+            version,
+            animationOffset,
+            animationLength);
         return true;
     }
 
@@ -138,6 +159,11 @@ internal static class RuntimeMeshReader
             return false;
 
         if ((ulong)file.Length != header.FileSize)
+            return false;
+        if ((header.AnimationOffset == 0) != (header.AnimationLength == 0)
+            || header.AnimationOffset > (ulong)file.Length
+            || header.AnimationLength > (ulong)file.Length - header.AnimationOffset
+            || header.AnimationOffset > 0 && header.AnimationOffset + header.AnimationLength != (ulong)file.Length)
             return false;
 
         if (header.MeshCount is 0 or > RuntimeMeshFormat.MaxMeshCount)
@@ -161,6 +187,8 @@ internal static class RuntimeMeshReader
         if (!ValidateTableOffset(header.NodeCount, header.NodeTableOffset, file.Length, ref previousEnd))
             return false;
         if (!ValidateTableOffset(header.LightCount, header.LightTableOffset, file.Length, ref previousEnd))
+            return false;
+        if (!ValidateTableOffset(header.AnimationLength > 0 ? 1u : 0u, header.AnimationOffset, file.Length, ref previousEnd))
             return false;
 
         return true;
@@ -352,7 +380,7 @@ internal static class RuntimeMeshReader
             parsed.Indices.Add(index);
         }
 
-        if (version == 2 && !TryAppendLodLevels(reader, recordStart + (int)byteLength, (int)vertexCount, parsed))
+        if (version >= 2 && !TryAppendLodLevels(reader, recordStart + (int)byteLength, (int)vertexCount, parsed))
         {
             parsed.LodIndices.Clear();
             parsed.LodErrors.Clear();

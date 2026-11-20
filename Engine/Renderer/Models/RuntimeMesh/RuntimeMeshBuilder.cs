@@ -34,6 +34,7 @@ internal static class RuntimeMeshBuilder
         var lodFailed = 0;
         Parallel.ForEach(imported.Submeshes, submesh =>
         {
+            if (submesh.SkinInfluences is not null) return;
             if (!RuntimeMeshLodSimplifier.TrySimplify(submesh))
                 Interlocked.Exchange(ref lodFailed, 1);
         });

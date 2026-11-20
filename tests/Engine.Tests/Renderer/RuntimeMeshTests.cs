@@ -175,7 +175,7 @@ public class RuntimeMeshTests
         var bytes = RuntimeMeshWriter.Serialize(SampleModel(), new RuntimeMeshStamp(1, new byte[32],
             RuntimeMeshFormat.ImporterVersion, RuntimeMeshFormat.AssimpPostProcessFlags));
         System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(
-            bytes.AsSpan(RuntimeMeshFormat.Magic.Length), 3);
+            bytes.AsSpan(RuntimeMeshFormat.Magic.Length), RuntimeMeshFormat.Version + 1);
 
         RuntimeMeshReader.TryRead(bytes, out _).ShouldBeFalse();
     }
