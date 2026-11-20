@@ -49,7 +49,7 @@ Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, W
 |---|---|
 | Pełny build Release | Przechodzi; istniejące ostrzeżenia repozytorium pozostają widoczne w logu |
 | Engine.Tests | 883 testy, zero błędów |
-| Editor.Tests | 174 testy, zero błędów |
+| Editor.Tests | 175 testów, zero błędów |
 | ECS.Tests | 54 testy, zero błędów |
 | Engine.GraphicsTests | 47 testów na rzeczywistym GL, zero błędów i pominięć |
 | IslandDash SelfCheck | Przechodzi; 425 elementów poziomu, 107 kryształów oraz kontrola właściciela transformacji/collidera |
@@ -90,5 +90,7 @@ Lokalny katalog dowodów (poza repozytorium):
 To krótki lokalny pomiar, nie deklaracja wzrostu FPS ani progu wydajności na innym sprzęcie. Zachowano liczbę draw calls i instancingu. Testy StaticMeshMerging i istniejące testy LOD przechodzą. Scena dwóch postaci przy tej samej kamerze i ruchu świateł ma około 0.460 ms Scene CPU / 6180 B na klatkę w bind pose oraz 0.506 ms / 7872 B z animacją. Rysuje około 14 draw calls, w tym 3 directional depth i 8 point depth; skinned instancing/merge są celowo wyłączone. Różnice liczby widocznych casterów wynikają z aktualnej pozy i cullingu.
 
 ## Ograniczenia pierwszej wersji
+
+Końcowy niezależny przegląd potwierdził błąd tożsamości obiektów przy Undo reimportu: samo przywrócenie ID nie aktualizowało referencji zaznaczenia i starszych komend. Poprawka zachowuje oryginalne encje i komponenty; reprezentacja po reimporcie używa kopii. Test `ReimportUndoKeepsEntityAndComponentReferencesForSelectionAndHistory` wykazał błąd przed poprawką i przechodzi po niej. Recenzent został następnie zatrzymany przez limit usługi przed ukończeniem pełnego raportu. Nie jest to pełny, zakończony niezależny review całej gałęzi. Pakiet diff i dziennik wykonania pozostają w `.superpowers/sdd/2026-11-20-skeletal-animation/` do dalszego przeglądu.
 
 Jeden płaski graf i jedna warstwa; klipy wyłącznie z przypisanego modelu. Nie ma IK, retargetingu, root motion sterującego encją, morph targets, blend trees, Any State ani importu STEP/CUBICSPLINE. Ujemne tempo jest błędem; tempo zero nie zastępuje pauzy grafu. Przejścia automatyczne nie nakładają się na trwające mieszanie. Animator odrzucony przez błędną konfigurację pokazuje błąd, a renderer używa bind pose zgodnej generacji modelu. Sprawdzenie macOS wymaga osobnego hosta.

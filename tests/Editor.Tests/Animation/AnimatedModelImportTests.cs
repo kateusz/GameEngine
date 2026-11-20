@@ -40,6 +40,20 @@ public class AnimatedModelImportTests
         scene.Context.GetById(outside.Id).ShouldBeSameAs(outside); command.Execute(); command.Undo(); scene.Context.Contains(child.Id).ShouldBeTrue();
     }
     [Fact]
+    public void ReimportUndoKeepsEntityAndComponentReferencesForSelectionAndHistory()
+    {
+        using var scene=SpawnModelEntityCommandTests.CreateScene(); var host=scene.CreateEntity("host");
+        host.AddComponent(new TransformComponent()); var renderer=new ModelRendererComponent { SuppressDraw=true,ModelPath="assets/character.glb" }; host.AddComponent(renderer);
+        var child=scene.CreateEntity("child"); scene.SetParent(child,host);
+        var previous=new AddComponentCommand(child,new VisibilityZoneComponent()); previous.Execute();
+        var command=new ReimportAnimatedModelCommand(scene,host,Model(),"assets/character.glb"); command.Execute(); command.Undo();
+        scene.Context.GetById(host.Id).ShouldBeSameAs(host);
+        host.GetComponent<ModelRendererComponent>().ShouldBeSameAs(renderer); renderer.SuppressDraw.ShouldBeTrue();
+        scene.Context.GetById(child.Id).ShouldBeSameAs(child); previous.Undo();
+        scene.Context.GetById(child.Id).HasComponent<VisibilityZoneComponent>().ShouldBeFalse();
+        command.Execute(); command.Undo(); scene.Context.GetById(host.Id).ShouldBeSameAs(host);
+    }
+    [Fact]
     public void PreservedIdCollisionFailsBeforeRestoringAnyEntities()
     {
         using var scene=SpawnModelEntityCommandTests.CreateScene(); var root=scene.CreateEntity("root"); var child=scene.CreateEntity("child"); scene.SetParent(child,root);
