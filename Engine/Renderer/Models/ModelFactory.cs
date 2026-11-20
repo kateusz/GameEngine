@@ -1,5 +1,6 @@
 ﻿using Engine.Core.DI;
 using Engine.Renderer.Buffers;
+using Engine.Animation.Assets;
 using Engine.Renderer.Buffers.VertexArray;
 using Engine.Renderer.Meshes;
 using Engine.Renderer.Models.RuntimeMesh;
@@ -12,13 +13,15 @@ internal class ModelFactory : IModelFactory
 {
     private static readonly ILogger Logger = Log.ForContext<ModelFactory>();
 
-    private readonly Func<string, byte[]?, (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph)> _import;
+    private readonly Func<string, byte[]?, (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph, AnimatedModelData? AnimationData)> _import;
     private readonly IVertexArrayFactory _vertexArrayFactory;
     private readonly IVertexBufferFactory _vertexBufferFactory;
     private readonly IIndexBufferFactory _indexBufferFactory;
     private readonly Dictionary<string, Model?> _cache = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock _cacheLock = new();
     private bool _disposed;
+    private readonly Dictionary<string, Model> _pending = new(StringComparer.OrdinalIgnoreCase);
+    private readonly List<Model> _retired = [];
 
     public ModelFactory(
         ITextureFactory textureFactory,
@@ -39,7 +42,15 @@ internal class ModelFactory : IModelFactory
         Func<string, byte[]?, (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph)> import,
         IVertexArrayFactory vertexArrayFactory,
         IVertexBufferFactory vertexBufferFactory,
-        IIndexBufferFactory indexBufferFactory)
+        IIndexBufferFactory indexBufferFactory) : this((path, bytes) =>
+        {
+            var result = import(path, bytes);
+            return (result.Submeshes, result.SceneGraph, (AnimatedModelData?)null);
+        }, vertexArrayFactory, vertexBufferFactory, indexBufferFactory) { }
+
+    internal ModelFactory(
+        Func<string, byte[]?, (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph, AnimatedModelData? AnimationData)> import,
+        IVertexArrayFactory vertexArrayFactory, IVertexBufferFactory vertexBufferFactory, IIndexBufferFactory indexBufferFactory)
     {
         _import = import;
         _vertexArrayFactory = vertexArrayFactory;
@@ -77,11 +88,48 @@ internal class ModelFactory : IModelFactory
             return _cache.TryGetValue(normalizedPath, out var cached) && cached != null;
     }
 
+    public Model? Reload(string path, byte[] runtimeMeshBytes)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        var fullPath = Path.GetFullPath(path);
+        var model = TryLoadModel(fullPath, runtimeMeshBytes);
+        if (model is null) return null;
+        lock (_cacheLock)
+        {
+            if (_pending.Remove(fullPath, out var superseded)) _retired.Add(superseded);
+            _pending[fullPath] = model;
+        }
+        return model;
+    }
+
+    public void BeginFrame()
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        lock (_cacheLock)
+        {
+            foreach (var (path, model) in _pending)
+            {
+                if (_cache.TryGetValue(path, out var previous) && previous is not null) _retired.Add(previous);
+                _cache[path] = model;
+            }
+            _pending.Clear();
+        }
+    }
+
+    public void EndFrame()
+    {
+        lock (_cacheLock)
+        {
+            foreach (var model in _retired) model.Dispose();
+            _retired.Clear();
+        }
+    }
+
     private Model? TryLoadModel(string normalizedPath, byte[]? runtimeMeshBytes)
     {
         try
         {
-            var (submeshes, sceneGraph) = _import(normalizedPath, runtimeMeshBytes);
+            var (submeshes, sceneGraph, animationData) = _import(normalizedPath, runtimeMeshBytes);
             if (submeshes.Count == 0)
             {
                 Logger.Warning("Model has no meshes: {Path}", normalizedPath);
@@ -101,6 +149,11 @@ internal class ModelFactory : IModelFactory
                     Logger.Warning(ex, "Failed to initialize mesh '{MeshName}' in {Path}", submesh.Name,
                         normalizedPath);
                     submesh.Dispose();
+                    if (animationData is not null)
+                    {
+                        foreach (var owned in submeshes) owned.Dispose();
+                        return null;
+                    }
                 }
             }
 
@@ -130,7 +183,7 @@ internal class ModelFactory : IModelFactory
                     submesh.VertexCount, indexCount, indexCount / 3, submesh.Name);
             }
 
-            return new Model(normalizedPath, initialized, sceneGraph);
+            return new Model(normalizedPath, initialized, sceneGraph, animationData);
         }
         catch (Exception ex)
         {
@@ -139,7 +192,7 @@ internal class ModelFactory : IModelFactory
         }
     }
 
-    private static (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph) LoadFromRuntimeMesh(
+    private static (IReadOnlyList<Mesh> Submeshes, ModelSceneNode? SceneGraph, AnimatedModelData? AnimationData) LoadFromRuntimeMesh(
         string normalizedPath,
         ITextureFactory textureFactory,
         bool ensureRuntimeMeshSibling,
@@ -148,7 +201,7 @@ internal class ModelFactory : IModelFactory
         if (!RuntimeMeshPaths.IsModelSourceExtension(normalizedPath))
         {
             Logger.Warning("Unsupported model source extension: {Path}", normalizedPath);
-            return ([], null);
+            return ([], null, null);
         }
 
         byte[] bytes;
@@ -161,11 +214,11 @@ internal class ModelFactory : IModelFactory
             if (!File.Exists(normalizedPath))
             {
                 Logger.Warning("Model source file not found: {Path}", normalizedPath);
-                return ([], null);
+                return ([], null, null);
             }
 
             if (!RuntimeMeshBuilder.TryEnsureUpToDate(normalizedPath))
-                return ([], null);
+                return ([], null, null);
 
             bytes = File.ReadAllBytes(RuntimeMeshPaths.SiblingPath(normalizedPath));
         }
@@ -175,7 +228,7 @@ internal class ModelFactory : IModelFactory
             if (!File.Exists(siblingPath))
             {
                 Logger.Warning("Runtime mesh file not found: {Path}", siblingPath);
-                return ([], null);
+                return ([], null, null);
             }
 
             bytes = File.ReadAllBytes(siblingPath);
@@ -184,7 +237,7 @@ internal class ModelFactory : IModelFactory
         if (!RuntimeMeshReader.TryRead(bytes, out var source) || source == null)
         {
             Logger.Warning("Failed to read runtime mesh: {Path}", normalizedPath);
-            return ([], null);
+            return ([], null, null);
         }
 
         var sourceDirectory = Path.GetDirectoryName(Path.GetFullPath(normalizedPath)) ?? string.Empty;
@@ -226,7 +279,7 @@ internal class ModelFactory : IModelFactory
         }
 
         var sceneGraph = RuntimeMeshSceneGraph.Unflatten(source.Nodes, source.Lights);
-        return (meshes, sceneGraph);
+        return (meshes, sceneGraph, source.AnimationData);
     }
 
     public void Clear()
@@ -236,6 +289,10 @@ internal class ModelFactory : IModelFactory
             foreach (var model in _cache.Values)
                 model?.Dispose();
             _cache.Clear();
+            foreach (var model in _pending.Values) model.Dispose();
+            _pending.Clear();
+            foreach (var model in _retired) model.Dispose();
+            _retired.Clear();
         }
     }
 

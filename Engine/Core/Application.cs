@@ -151,25 +151,28 @@ public abstract class Application : IApplication
         }
 
         var elapsed = TimeSpan.FromSeconds(deltaTime);
-
-        _inputSystem?.Update(elapsed);
-
-        for (var index = _layersStack.Count - 1; index >= 0; index--)
-            _layersStack[index].OnUpdate(elapsed);
-
-        _sceneContext.FlushPendingLoad();
-
-        _audio.Update(elapsed);
-
-        _frameCompositor?.BeginFrame(elapsed);
-
-        for (var index = _layersStack.Count - 1; index >= 0; index--)
-            _layersStack[index].Draw();
-
-        _frameCompositor?.EndFrame();
-
-        _keyboardState?.EndFrame();
-        _mouseState?.EndFrame();
+        _modelFactory.BeginFrame();
+        try
+        {
+            _inputSystem?.Update(elapsed);
+            for (var index = _layersStack.Count - 1; index >= 0; index--)
+                _layersStack[index].OnUpdate(elapsed);
+            _sceneContext.FlushPendingLoad();
+            _audio.Update(elapsed);
+            _frameCompositor?.BeginFrame(elapsed);
+            try
+            {
+                for (var index = _layersStack.Count - 1; index >= 0; index--)
+                    _layersStack[index].Draw();
+            }
+            finally { _frameCompositor?.EndFrame(); }
+        }
+        finally
+        {
+            _modelFactory.EndFrame();
+            _keyboardState?.EndFrame();
+            _mouseState?.EndFrame();
+        }
     }
 
     private void HandleWindowEvent(WindowEvent @event)
