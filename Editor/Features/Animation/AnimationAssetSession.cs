@@ -47,7 +47,7 @@ public sealed class AnimationAssetSession : IDisposable
         if(_disposed)return;
         Switch(() =>
         {
-            if(!AnimationControllerSerializer.TryLoad(path,out var definition,out _error))return;
+            if(!AnimationControllerSerializer.TryLoad(path,out var definition,out _error)) { _panel.ShowError(_error); return; }
             OpenNow(new(definition!,path));
         });
     }
@@ -194,6 +194,7 @@ public sealed class AnimationAssetSession : IDisposable
             {
                 ImGui.PushID(p.Id.ToString());
                 var value=document.PreviewValues.GetValueOrDefault(p.Id,p.Type switch { AnimationParameterType.Float=>p.FloatDefault,AnimationParameterType.Int=>p.IntDefault,AnimationParameterType.Bool=>p.BoolDefault?1:0,_=>0 });
+                if(!preview.IsClipMode && preview.Animator?.Controller is { } evaluator && evaluator.TryGetParameter(p.Id,out var actual))value=actual;
                 if(p.Type==AnimationParameterType.Float) { var v=(float)value; if(ImGui.InputFloat(p.Name,ref v)) { document.PreviewValues[p.Id]=v; preview.SetFloat(p.Name,v); } }
                 if(p.Type==AnimationParameterType.Int) { var v=(int)value; if(ImGui.InputInt(p.Name,ref v)) { document.PreviewValues[p.Id]=v; preview.SetInt(p.Name,v); } }
                 if(p.Type==AnimationParameterType.Bool) { var v=value!=0; if(ImGui.Checkbox(p.Name,ref v)) { document.PreviewValues[p.Id]=v?1:0; preview.SetBool(p.Name,v); } }

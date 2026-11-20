@@ -7,6 +7,14 @@ namespace Editor.Tests.Animation;
 public class AnimationAssetSessionTests
 {
     [Fact]
+    public void InvalidControllerOpenShowsErrorWithoutReplacingCurrentDocument()
+    {
+        var panel=new AnimationGraphPanel(); using var session=new AnimationAssetSession(panel,(_,_)=>{},p=>p);
+        var document=new AnimationControllerDocument(AnimationControllerDocumentTests.Graph(),"current.animcontroller"); session.OpenDocument(document);
+        session.Open(System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".animcontroller"));
+        session.Document.ShouldBeSameAs(document); panel.IsVisible.ShouldBeTrue(); panel.ErrorMessage.ShouldNotBeNullOrEmpty();
+    }
+    [Fact]
     public void ClosingSessionIgnoresOldLoadCallback()
     {
         Action<Model?>? callback=null; var panel=new AnimationGraphPanel();
