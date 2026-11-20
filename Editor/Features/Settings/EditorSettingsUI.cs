@@ -2,10 +2,11 @@ using Editor.UI.Drawers;
 using Engine.Core;
 using Engine.Renderer.Pipeline;
 using ImGuiNET;
+using Silk.NET.Windowing;
 
 namespace Editor.Features.Settings;
 
-public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSettings debugSettings)
+public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSettings debugSettings, IWindow window)
 {
     private const int MinAutosaveIntervalSeconds = 5;
     private bool _open;
@@ -43,6 +44,14 @@ public class EditorSettingsUI(IEditorPreferences editorPreferences, DebugSetting
         }
 
         ImGui.SeparatorText("Rendering");
+
+        var vsync = editorPreferences.VSync;
+        if (ImGui.Checkbox("VSync", ref vsync))
+        {
+            window.VSync = vsync;
+            editorPreferences.VSync = vsync;
+            editorPreferences.Save();
+        }
 
         var fxaa = editorPreferences.Fxaa;
         if (ImGui.Checkbox("FXAA", ref fxaa))

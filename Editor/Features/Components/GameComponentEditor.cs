@@ -67,7 +67,9 @@ public class GameComponentEditor(IGameComponentFactory gameComponentFactory)
 
     private void RenderAttachPopup()
     {
-        var available = gameComponentFactory.DiscoverComponentNames();
+        // Discovery reads scripts from disk. A closed modal needs no candidate list,
+        // but still goes through the modal helper so ImGui can finish closing it.
+        var available = _showAttachPopup ? gameComponentFactory.DiscoverComponentNames() : [];
 
         ModalDrawer.RenderListSelectionModal(
             title: "Attach Game Component",
