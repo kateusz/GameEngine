@@ -9,6 +9,7 @@ using Editor.UI.Constants;
 using Editor.UI.Drawers;
 using Editor.UI.Elements;
 using Engine.Scene;
+using Engine.Renderer.Textures;
 using ImGuiNET;
 using SceneComponents;
 using SceneComponents.Audio;
@@ -16,6 +17,7 @@ using SceneComponents.Camera;
 using SceneComponents.Lighting;
 using SceneComponents.Physics;
 using SceneComponents.Rendering;
+using Ui.ImGui;
 
 namespace Editor.Features.Scene;
 
@@ -27,7 +29,8 @@ public class SceneHierarchyPanel(
     IEditorSelection selection,
     IEditorHistory history,
     IEditorPreferences editorPreferences,
-    ISceneManager sceneManager)
+    ISceneManager sceneManager,
+    ITextureFactory textureFactory)
     : IEditorPanel
 {
     private const string EntityDragPayload = "SCENE_HIERARCHY_ENTITY";
@@ -63,8 +66,36 @@ public class SceneHierarchyPanel(
     private readonly HashSet<Type> _selectedComponentTypes = [];
     private bool _isFilterActive;
     private int? _scrollToEntityId;
+    private readonly Dictionary<string, Texture2D> _icons = [];
 
-    public void Initialize() => selection.SelectionChanged += OnSelectionChanged;
+    public void Initialize()
+    {
+        selection.SelectionChanged += OnSelectionChanged;
+        // The texture factory caches and owns these editor-lifetime resources.
+        foreach (var name in new[] { "Node", "Node3D", "Camera3D", "DirectionalLight3D", "OmniLight3D",
+                     "WorldEnvironment", "MeshInstance3D", "Sprite2D", "AudioStreamPlayer", "AudioListener3D",
+                     "RigidBody2D", "CollisionShape2D", "VisibleOnScreenNotifier3D",
+                     "GuiVisibilityVisible", "GuiVisibilityHidden" })
+            _icons[name] = textureFactory.Create($"Resources/Icons/Hierarchy/{name}.png");
+    }
+
+    private static string GetEntityIconName(Entity entity)
+    {
+        // Prefer the entity's visible role over supporting physics/audio components.
+        if (entity.HasComponent<CameraComponent>()) return "Camera3D";
+        if (entity.HasComponent<DirectionalLightComponent>()) return "DirectionalLight3D";
+        if (entity.HasComponent<PointLightComponent>()) return "OmniLight3D";
+        if (entity.HasComponent<AmbientLightComponent>()) return "WorldEnvironment";
+        if (entity.HasComponent<ModelRendererComponent>()) return "MeshInstance3D";
+        if (entity.HasComponent<SpriteRendererComponent>() || entity.HasComponent<SubTextureRendererComponent>()) return "Sprite2D";
+        if (entity.HasComponent<AudioSourceComponent>()) return "AudioStreamPlayer";
+        if (entity.HasComponent<AudioListenerComponent>()) return "AudioListener3D";
+        if (entity.HasComponent<RigidBody2DComponent>()) return "RigidBody2D";
+        if (entity.HasComponent<BoxCollider2DComponent>() || entity.HasComponent<CircleCollider2DComponent>()
+            || entity.HasComponent<EdgeCollider2DComponent>()) return "CollisionShape2D";
+        if (entity.HasComponent<VisibilityZoneComponent>()) return "VisibleOnScreenNotifier3D";
+        return entity.HasComponent<TransformComponent>() ? "Node3D" : "Node";
+    }
 
     public void SetScene(IScene scene)
     {
@@ -287,10 +318,20 @@ public class SceneHierarchyPanel(
         else if (isMatch || effectivelyHidden)
             ImGui.PushStyleColor(ImGuiCol.Text, EditorUIConstants.InfoColor);
 
-        var opened = ImGui.TreeNodeEx(entity.Name, flags);
+        // Reserve label space inside the tree item so icon clicks, selection and drag/drop
+        // share the same hit target. Drawing the image must not register a second ImGui item.
+        var iconSize = ImGui.GetTextLineHeight();
+        var iconPadding = new string(' ', (int)MathF.Ceiling((iconSize + 4f) / ImGui.CalcTextSize(" ").X));
+        var opened = ImGui.TreeNodeEx($"{iconPadding}{entity.Name}###entity", flags);
         var rowMin = ImGui.GetItemRectMin();
         var rowMax = ImGui.GetItemRectMax();
         var toggledOpen = row.HasChildren && ImGui.IsItemToggledOpen();
+
+        var iconMin = new Vector2(rowMin.X + ImGui.GetTreeNodeToLabelSpacing(),
+            rowMin.Y + (rowMax.Y - rowMin.Y - iconSize) * 0.5f);
+        var tint = ImGui.ColorConvertFloat4ToU32(new Vector4(1f, 1f, 1f, effectivelyHidden ? 0.45f : 1f));
+        ImGui.GetWindowDrawList().AddImage(ImGuiNativeTexture.From(_icons[GetEntityIconName(entity)]),
+            iconMin, iconMin + new Vector2(iconSize), new Vector2(0, 1), new Vector2(1, 0), tint);
 
         if (isSelected)
         {
@@ -370,10 +411,21 @@ public class SceneHierarchyPanel(
 
     private bool DrawVisibilityEye(Entity entity, TransformComponent transform)
     {
-        // ponytail: text stand-in for an eye icon; swap if an icon font lands
-        var clicked = ImGui.Button(
-            transform.Visible ? "O##vis" : "-##vis",
+        var clicked = ImGui.InvisibleButton("##vis",
             new Vector2(EditorUIConstants.SmallButtonSize, EditorUIConstants.SmallButtonSize));
+        var min = ImGui.GetItemRectMin();
+        var max = ImGui.GetItemRectMax();
+        var drawList = ImGui.GetWindowDrawList();
+        if (ImGui.IsItemHovered())
+        {
+            drawList.AddRectFilled(min, max, ImGui.GetColorU32(ImGuiCol.ButtonHovered), 3f);
+            ImGui.SetTooltip(transform.Visible ? "Hide entity" : "Show entity");
+        }
+        var iconSize = MathF.Min(16f, EditorUIConstants.SmallButtonSize - 2f);
+        var iconMin = min + (max - min - new Vector2(iconSize)) * 0.5f;
+        var icon = _icons[transform.Visible ? "GuiVisibilityVisible" : "GuiVisibilityHidden"];
+        drawList.AddImage(ImGuiNativeTexture.From(icon), iconMin, iconMin + new Vector2(iconSize),
+            new Vector2(0, 1), new Vector2(1, 0));
         if (!clicked)
             return false;
 

@@ -35,7 +35,7 @@ public class SceneToolbar(
         _iconMove = textureFactory.Create("Resources/Icons/move.png");
         _iconScale = textureFactory.Create("Resources/Icons/scale.png");
         _iconRotate = textureFactory.Create("Resources/Icons/rotate.png");
-        _iconRuler = textureFactory.Create("Resources/Icons/ruler.png");
+        _iconRuler = textureFactory.Create("Resources/Icons/Hierarchy/Ruler.png");
         _iconRestart = textureFactory.Create("Resources/Icons/restart.png");
     }
 

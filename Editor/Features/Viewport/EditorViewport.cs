@@ -44,7 +44,6 @@ public sealed class EditorViewport(
     IEditorCameraFraming cameraFraming,
     ViewportComponents viewport,
     IPointerSurface pointerSurface,
-    CameraGizmoDrawer cameraGizmoDrawer,
     IModelFactory modelFactory,
     IVertexArrayFactory vertexArrayFactory,
     IVertexBufferFactory vertexBufferFactory,
@@ -450,9 +449,6 @@ public sealed class EditorViewport(
 
         if (drawColliders)
             PhysicsDebugDrawer.DrawColliders(context, graphics2D, sceneContext.ActivePhysicsBodyStore!, useTransformFallbackWhenNoBody: true);
-
-        if (drawCameraGizmos)
-            cameraGizmoDrawer.Draw(context, graphics2D, _editorCamera);
 
         if (drawGrid3D)
         {
