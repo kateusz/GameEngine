@@ -8,7 +8,7 @@ using Engine.Renderer.Textures;
 
 namespace Engine.Renderer.Pipeline;
 
-internal sealed class Graphics3D(
+internal sealed partial class Graphics3D(
     IRendererAPI rendererApi,
     IShaderFactory shaderFactory,
     IMeshFactory meshFactory,
@@ -91,6 +91,7 @@ internal sealed class Graphics3D(
         _pointDepthShader = shaderFactory.Create(ShaderId.PointDepth);
         _cubeMesh = meshFactory.CreateCube();
         _frame = rendererApi.CreateUniformBuffer(FrameUniforms.ByteSize);
+        InitializeSkinning();
 
         _cubeShader.Bind();
         _cubeShader.SetInt("u_Texture", 0);
@@ -185,6 +186,7 @@ internal sealed class Graphics3D(
 
     public void BeginShadowCascade(Matrix4x4 lightViewProjection, int cascade)
     {
+        _skinShadowViewProjection=lightViewProjection;
         _shadowPass = true;
         _colorShader = null;
         _drawCulling = null;
@@ -217,6 +219,9 @@ internal sealed class Graphics3D(
         int lightIndex, int entityId, int face,
         Matrix4x4 viewProjection, Vector3 lightPosition, float range)
     {
+        _skinShadowViewProjection=viewProjection;
+        _skinPointLightPosition=lightPosition;
+        _skinPointLightRange=range;
         if ((uint)lightIndex >= LightingMath.MaxPointLights || (uint)face >= LightingMath.PointShadowFaceCount)
             return false;
 
@@ -370,6 +375,7 @@ internal sealed class Graphics3D(
 
     public void DrawMeshInstances(Mesh mesh, ReadOnlySpan<MeshDrawInstance> instances, int level = 0)
     {
+        if (mesh.IsSkinned && instances.Length>1) throw new ArgumentException("Skinned mesh VAOs cannot use static instance attributes.");
         if (instances.IsEmpty)
             return;
 
@@ -441,7 +447,7 @@ internal sealed class Graphics3D(
         _drawCulling = null;
     }
 
-    private void UploadModelMaterial(Mesh mesh, in MeshDrawInstance instance)
+    private void UploadModelMaterial(Mesh mesh, in MeshDrawInstance instance, IShader? target = null)
     {
         var cutout = mesh.AlphaCutout && mesh.HasDiffuseMap;
         var flags = (mesh.HasDiffuseMap ? MaterialFlags.DiffuseMap : 0)
@@ -456,23 +462,24 @@ internal sealed class Graphics3D(
             WithoutEmissiveMap(mesh, instance.Emissive),
             mesh.BaseColorFactor,
             flags);
-        if (_modelMaterial == material)
+        if (target is null && _modelMaterial == material)
             return;
 
-        _modelShader.SetFloat4("u_Color", material.Tint);
-        _modelShader.SetFloat4("u_MaterialFactors", material.Factors);
-        _modelShader.SetFloat3("u_Emissive", material.Emissive);
-        _modelShader.SetFloat3("u_BaseColor", material.BaseColor);
-        _modelShader.SetInt("u_MaterialFlags", (int)material.Flags);
-        _modelMaterial = material;
+        var shader=target??_modelShader;
+        shader.SetFloat4("u_Color", material.Tint);
+        shader.SetFloat4("u_MaterialFactors", material.Factors);
+        shader.SetFloat3("u_Emissive", material.Emissive);
+        shader.SetFloat3("u_BaseColor", material.BaseColor);
+        shader.SetInt("u_MaterialFlags", (int)material.Flags);
+        if (target is null) _modelMaterial = material;
     }
 
-    private void BindModelTexture(Texture2D? texture, int slot, string scaleUniform)
+    private void BindModelTexture(Texture2D? texture, int slot, string scaleUniform, IShader? target = null)
     {
         if (texture is null)
             return;
 
-        _modelShader.SetFloat2(scaleUniform, texture.UvScale);
+        (target??_modelShader).SetFloat2(scaleUniform, texture.UvScale);
         texture.Bind(slot);
     }
 
@@ -736,6 +743,7 @@ internal sealed class Graphics3D(
         _fallbackShadowMaps = null;
         _boundShadowMaps = null;
         _frame?.Dispose();
+        _skinPalette?.Dispose();
         _frame = null!;
         _environment.Dispose();
 

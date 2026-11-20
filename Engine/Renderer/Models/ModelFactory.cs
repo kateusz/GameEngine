@@ -245,6 +245,7 @@ internal class ModelFactory : IModelFactory
         foreach (var submesh in source.Submeshes)
         {
             var mesh = new Mesh(submesh.Name);
+            mesh.SkinInfluences=submesh.SkinInfluences;
             mesh.Vertices.AddRange(submesh.Vertices);
             mesh.Indices.AddRange(submesh.Indices);
             foreach (var level in submesh.LodIndices)

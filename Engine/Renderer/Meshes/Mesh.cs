@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using System.Runtime.InteropServices;
+using Engine.Animation.Assets;
 using Engine.Renderer;
 using Engine.Renderer.Buffers;
 using Engine.Renderer.Buffers.VertexArray;
@@ -36,6 +37,9 @@ public class Mesh : IDisposable
     public string Name { get; set; }
     public List<Vertex> Vertices { get; set; }
     public List<uint> Indices { get; set; }
+    internal JointInfluence[]? SkinInfluences { get; set; }
+    private bool _hasSkin;
+    public bool IsSkinned => _initialized ? _hasSkin : SkinInfluences is not null;
 
     internal List<uint[]> LodIndices { get; } = [];
     internal List<float> LodErrors { get; } = [];
@@ -107,10 +111,21 @@ public class Mesh : IDisposable
             throw new InvalidOperationException(
                 $"Mesh '{Name}' already initialized. Initialize() should only be called once.");
 
+        if (SkinInfluences is not null && SkinInfluences.Length!=Vertices.Count) throw new ArgumentException("Skin influences do not match mesh vertices.");
+        _hasSkin=SkinInfluences is not null;
+        if (_hasSkin) { LodIndices.Clear(); LodErrors.Clear(); }
+
         _vertexArray = vertexArrayFactory.Create();
         var vertexBuffer = vertexBufferFactory.Create(Vertices);
         vertexBuffer.SetLayout(Vertex.Layout);
         _vertexArray.AddVertexBuffer(vertexBuffer);
+        if (SkinInfluences is { } influences)
+        {
+            var vertices=Array.ConvertAll(influences,SkinVertex.From);
+            var skinBuffer=vertexBufferFactory.Create(vertices.AsSpan());
+            skinBuffer.SetLayout(SkinVertex.Layout);
+            _vertexArray.AddVertexBuffer(skinBuffer,6);
+        }
 
         uint[] uploadedIndices = [.. Indices];
         var indexBuffer = indexBufferFactory.Create(uploadedIndices, uploadedIndices.Length);
@@ -140,13 +155,14 @@ public class Mesh : IDisposable
         VertexCount = Vertices.Count;
         Bounds = Aabb.FromPositions(Vertices);
 
-        if (retainBakeGeometry)
+        if (retainBakeGeometry && !_hasSkin)
         {
             BakeVertices = [.. Vertices];
             BakeIndices = uploadedIndices;
         }
 
         Vertices.Clear();
+        SkinInfluences=null;
         Vertices.TrimExcess();
         Indices.Clear();
         Indices.TrimExcess();

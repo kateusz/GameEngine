@@ -26,6 +26,8 @@ internal sealed class OpenGLShader : IShader
             ExpandIncludes(File.ReadAllText(vertPath), dir),
             ExpandIncludes(File.ReadAllText(fragPath), dir));
         BindFrameBlock();
+        var skinBlock=SilkNetContext.GL.GetUniformBlockIndex(_handle,"Skin");
+        if (skinBlock!=uint.MaxValue) SilkNetContext.GL.UniformBlockBinding(_handle,skinBlock,1);
         CacheUniforms();
     }
 
