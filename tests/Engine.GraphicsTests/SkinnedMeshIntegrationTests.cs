@@ -41,6 +41,8 @@ public class SkinnedMeshIntegrationTests(HeadlessGraphicsContextFixture fixture)
         using var emissive=textures.CreateFromRgba([255,255,255,255],1,1);
         mesh.EmissiveTexture=emissive; mesh.EmissiveFactor=new Vector3(.5f,0,0);
         using var shadowStore=new ShadowMapStore(fixture.FrameBufferFactory); graphics.BindShadowMapStore(shadowStore);
+        using var previewGraphics=new Graphics3D(fixture.RendererApi,fixture.ShaderFactory,meshes,fixture.FrameBufferFactory); previewGraphics.Init();
+        using var previewTarget=fixture.FrameBufferFactory.Create(FramebufferTestSpecs.ColorAndEntityId());
         var world=Matrix4x4.CreateTranslation(-2.25f,-.25f,0);
         var root=Path.Combine(AppContext.BaseDirectory,"TestResults","SkeletalAnimation"); Directory.CreateDirectory(root);
         foreach (var time in new[]{0.0,.5})
@@ -66,6 +68,14 @@ public class SkinnedMeshIntegrationTests(HeadlessGraphicsContextFixture fixture)
             graphics.DrawSkinnedMesh(draw); graphics.EndPointShadowFace();
             shadowStore.TryGetPoint(331,out var point).ShouldBeTrue(); var (pointWidth,pointHeight,_,_)=point.GetSpecification();
             ReadDepth(point,time==0?(int)pointWidth/2:(int)pointWidth*3/4,(int)pointHeight/2).ShouldBeLessThan(1f);
+            var pointTexture=point.GetDepthAttachmentRendererId();
+            previewTarget.Bind(); previewGraphics.Clear(); previewGraphics.SetAmbientLight(Vector3.One,.25f);
+            previewGraphics.BeginScene(new SceneView(Matrix4x4.CreateScale(.5f)));
+            previewGraphics.DrawSkinnedMesh(draw with { Tint=new(.2f,.7f,.3f,1),EntityId=99 }); previewGraphics.EndScene(); previewTarget.Unbind();
+            previewGraphics.ReleaseSceneResources();
+            shadowStore.TryGetPoint(331,out var stillMainPoint).ShouldBeTrue(); stillMainPoint.GetDepthAttachmentRendererId().ShouldBe(pointTexture);
+            target.Bind(); graphics.Clear(); target.ClearAttachment(1,-1); graphics.BeginScene(view); graphics.DrawSkinnedMesh(draw); graphics.EndScene(); target.Unbind();
+            GlFramebufferCapture.ReadColorRgba8(target).ShouldBe(pixels,"Switching hosts must rebind frame, palette and material uniforms.");
         }
         File.WriteAllText(Path.Combine(root,"gpu.json"),JsonSerializer.Serialize(new
         {
@@ -75,6 +85,16 @@ public class SkinnedMeshIntegrationTests(HeadlessGraphicsContextFixture fixture)
         fixture.RendererApi.GetError().ShouldBe(0);
         graphics.GetStats().DirectionalShadowDrawCalls.ShouldBe(4u);
         graphics.GetStats().PointShadowDrawCalls.ShouldBe(2u);
+    }
+
+    [GraphicsFact]
+    public void FramebufferAndViewportRestoreAfterPreviewTarget()
+    {
+        using var main=fixture.FrameBufferFactory.Create(FramebufferTestSpecs.ColorAndEntityId());
+        using var other=fixture.FrameBufferFactory.Create(FramebufferTestSpecs.ColorAndEntityId());
+        main.Bind(); fixture.RendererApi.SetViewport(3,5,32,40); var saved=fixture.RendererApi.CaptureTargetState();
+        other.Bind(); fixture.RendererApi.SetViewport(0,0,64,64); fixture.RendererApi.RestoreTargetState(saved);
+        fixture.RendererApi.CaptureTargetState().ShouldBe(saved); main.Unbind(); fixture.RendererApi.GetError().ShouldBe(0);
     }
 
     [GraphicsFact]

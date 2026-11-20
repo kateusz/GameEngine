@@ -352,6 +352,20 @@ internal sealed class OpenGLRendererApi : IRendererAPI
 
     public RenderState CaptureState() => new(_depthTest, _blend, _depthWrite, _cullFace);
 
+    public unsafe RenderTargetState CaptureTargetState()
+    {
+        var gl=SilkNetContext.GL; var viewport=stackalloc int[4]; gl.GetInteger(GetPName.Viewport,viewport);
+        return new(gl.GetInteger(GetPName.DrawFramebufferBinding),gl.GetInteger(GetPName.ReadFramebufferBinding),
+            viewport[0],viewport[1],viewport[2],viewport[3],gl.GetInteger(GetPName.CullFaceMode));
+    }
+    public void RestoreTargetState(RenderTargetState state)
+    {
+        var gl=SilkNetContext.GL;
+        gl.BindFramebuffer(FramebufferTarget.DrawFramebuffer,(uint)state.DrawFramebuffer);
+        gl.BindFramebuffer(FramebufferTarget.ReadFramebuffer,(uint)state.ReadFramebuffer);
+        gl.Viewport(state.X,state.Y,(uint)state.Width,(uint)state.Height); gl.CullFace((TriangleFace)state.CullMode);
+    }
+
     public void RestoreState(RenderState state)
     {
         if (_depthTest != state.DepthTest)

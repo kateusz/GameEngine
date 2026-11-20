@@ -35,6 +35,7 @@
 
   <ItemGroup>
     <None Include="TestAssets\**\*" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Engine.Tests/TestAssets/Animation/two-bones.*" Link="TestAssets/Animation/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

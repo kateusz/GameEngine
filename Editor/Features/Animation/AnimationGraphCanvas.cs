@@ -29,6 +29,7 @@ internal sealed class AnimationGraphCanvas
     public unsafe void Draw(AnimationGraphPanel panel)
     {
         var document=panel.Document!; var definition=document.Definition;
+        if(panel.IsReadOnly) { _drag=null; _connect=null; }
         var origin=ImGui.GetCursorScreenPos(); var size=ImGui.GetContentRegionAvail(); size=Vector2.Max(size,new(120,100));
         var draw=ImGui.GetWindowDrawList(); var mouse=ImGui.GetIO().MousePos;
         ImGui.InvisibleButton("##graph-canvas",size,ImGuiButtonFlags.MouseButtonLeft|ImGuiButtonFlags.MouseButtonMiddle|ImGuiButtonFlags.MouseButtonRight);
@@ -48,7 +49,7 @@ internal sealed class AnimationGraphCanvas
             var start=Position(edge.SourceStateId)+new Vector2(NodeSize.X,NodeSize.Y*.5f)*Zoom;
             var end=Position(edge.TargetStateId)+new Vector2(0,NodeSize.Y*.5f)*Zoom;
             var curve=AnimationGraphGeometry.Curve(start,end);
-            var selected=panel.SelectedTransitionId==edge.Id; var color=selected ? 0xff70d9ffu : 0xff82938du;
+            var selected=panel.SelectedTransitionId==edge.Id; var color=panel.ActivePreviewTransition==edge.Id ? 0xff88e48au : selected ? 0xff70d9ffu : 0xff82938du;
             for(var i=1;i<curve.Length;i++)draw.AddLine(curve[i-1],curve[i],color,selected?3:2);
             var direction=Vector2.Normalize(curve[^1]-curve[^2]); var side=new Vector2(-direction.Y,direction.X);
             draw.AddTriangleFilled(end,end-direction*10*Zoom+side*5*Zoom,end-direction*10*Zoom-side*5*Zoom,color);
@@ -59,7 +60,7 @@ internal sealed class AnimationGraphCanvas
             var pos=Position(state.Id); var end=pos+NodeSize*Zoom; var selected=panel.SelectedStateId==state.Id;
             var entry=definition.EntryStateId==state.Id;
             draw.AddRectFilled(pos,end,selected?0xff544536u:0xff39332bu,7*Zoom);
-            draw.AddRect(pos,end,entry?0xff9dc488u:selected?0xff70d9ffu:0xff736253u,7*Zoom,ImDrawFlags.None,selected?2:1);
+            draw.AddRect(pos,end,panel.ActivePreviewState==state.Id?0xff88e48au:entry?0xff9dc488u:selected?0xff70d9ffu:0xff736253u,7*Zoom,ImDrawFlags.None,selected?2:1);
             draw.AddText(pos+new Vector2(12,10)*Zoom,0xfff2f0e8,(entry?"> ":"")+state.Name);
             draw.AddText(pos+new Vector2(12,35)*Zoom,0xffbbb8aa,state.ClipId.Length>23?state.ClipId[..20]+"...":state.ClipId);
             var input=pos+new Vector2(0,NodeSize.Y*.5f)*Zoom; var output=pos+new Vector2(NodeSize.X,NodeSize.Y*.5f)*Zoom;

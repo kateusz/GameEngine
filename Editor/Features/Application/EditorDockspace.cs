@@ -31,7 +31,8 @@ public class EditorDockspace(
     ISceneManager sceneManager,
     IEditorPreferences editorPreferences,
     ISceneContext sceneContext,
-    EditorSceneLoadService sceneLoadService)
+    EditorSceneLoadService sceneLoadService,
+    global::Editor.Features.Animation.AnimationAssetSession animationAssets)
 {
     private static readonly ILogger Logger = Log.ForContext<EditorDockspace>();
     private const int MinAutosaveIntervalSeconds = 5;
@@ -42,6 +43,7 @@ public class EditorDockspace(
     public void Draw(TimeSpan deltaTime)
     {
         TickAutosave(deltaTime);
+        animationAssets.Tick(deltaTime,sceneContext.State==SceneState.Play);
 
         var dockspaceOpen = true;
         const ImGuiWindowFlags windowFlags = ImGuiWindowFlags.MenuBar | ImGuiWindowFlags.NoDocking
@@ -85,6 +87,7 @@ public class EditorDockspace(
         publishSettingsUI.Render();
         commandPalette.Render();
         assetBrowserDialog.Render();
+        animationAssets.DrawDialogs();
 
         // Pump before overlay so Open/warmup/progress are current for this frame's bar.
         sceneLoadService.Pump();
