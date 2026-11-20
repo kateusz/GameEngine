@@ -14,13 +14,15 @@ public sealed class AnimatedModelData
     public ImmutableArray<ModelMeshInstance> MeshInstances { get; }
     public ImmutableArray<SkinBinding> Skins { get; }
     public ImmutableArray<AnimationClip> Clips { get; }
+    public ImmutableArray<AnimationBounds> MeshBounds { get; }
     public string Fingerprint { get; }
 
     public AnimatedModelData(IEnumerable<AnimationNode> nodes, IEnumerable<ModelMeshInstance> meshInstances,
-        IEnumerable<SkinBinding> skins, IEnumerable<AnimationClip> clips)
+        IEnumerable<SkinBinding> skins, IEnumerable<AnimationClip> clips, IEnumerable<AnimationBounds>? meshBounds = null)
     {
         Nodes = nodes.ToImmutableArray(); MeshInstances = meshInstances.ToImmutableArray();
         Skins = skins.ToImmutableArray(); Clips = clips.ToImmutableArray();
+        MeshBounds = (meshBounds ?? []).ToImmutableArray();
         if (Nodes.Length is 0 or > 8192) throw new ArgumentException("Model must have 1–8192 nodes.");
         for (var i = 0; i < Nodes.Length; ++i)
             if (Nodes[i].ParentIndex < -1 || Nodes[i].ParentIndex >= i || !AnimationMatrix.IsFinite(Nodes[i].BindTransform))
