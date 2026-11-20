@@ -821,7 +821,7 @@ public class SceneRenderPipelineShadowTests
     /// <summary>
     /// NSubstitute cannot proxy <see cref="IGraphics3D.SetPointLights"/> because it takes a span.
     /// </summary>
-    private sealed class RecordingGraphics3D : IGraphics3D
+    internal sealed class RecordingGraphics3D : IGraphics3D
     {
         public List<(Matrix4x4 Matrix, bool Enabled)> Shadows { get; } = [];
         public List<Matrix4x4> ShadowPasses { get; } = [];
@@ -835,6 +835,8 @@ public class SceneRenderPipelineShadowTests
         public List<(float Metallic, float Roughness, float Ao)> MeshFactors { get; } = [];
         public List<Vector3> CubeEmissive { get; } = [];
         public List<Vector3> MeshEmissive { get; } = [];
+        public List<SkinnedMeshDraw> SkinnedDraws { get; } = [];
+        public void DrawSkinnedMesh(in SkinnedMeshDraw draw) => SkinnedDraws.Add(draw);
 
         public void SetDirectionalShadow(Matrix4x4 lightViewProjection, bool enabled)
         {

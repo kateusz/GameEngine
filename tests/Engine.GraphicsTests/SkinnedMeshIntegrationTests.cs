@@ -55,9 +55,12 @@ public class SkinnedMeshIntegrationTests(HeadlessGraphicsContextFixture fixture)
             target.ReadPixel(1,time==0?32:48,32).ShouldBe(71,Diagnostics(target));
             if (time>0) target.ReadPixel(1,32,32).ShouldBe(-1);
             var draw=new SkinnedMeshDraw(mesh,world,pose.Globals.Span[skin.NodeIndex],pose.GetPalette(0),Vector4.One,71);
-            graphics.BeginShadowPass(view.ViewProjection); graphics.DrawSkinnedMesh(draw); graphics.EndShadowPass();
+            graphics.BeginShadowPass(view.ViewProjection); graphics.DrawSkinnedMesh(draw);
+            graphics.DrawCube(Matrix4x4.CreateScale(.2f)*Matrix4x4.CreateTranslation(-.5f,0,0),Vector4.One);
+            graphics.EndShadowPass();
             var directional=shadowStore.Directional!; var (width,height,_,_)=directional.GetSpecification();
             ReadDepth(directional,time==0?(int)width/2:(int)width*3/4,(int)height/2).ShouldBeLessThan(1f);
+            ReadDepth(directional,(int)width/4,(int)height/2).ShouldBeLessThan(1f,"Static geometry following a skinned draw must use its own shader.");
             if (time>0) ReadDepth(directional,(int)width/2,(int)height/2).ShouldBe(1f,1e-5f);
             graphics.BeginPointShadowFace(0,331,0,view.ViewProjection,new Vector3(0,0,2),5).ShouldBeTrue();
             graphics.DrawSkinnedMesh(draw); graphics.EndPointShadowFace();
@@ -70,7 +73,7 @@ public class SkinnedMeshIntegrationTests(HeadlessGraphicsContextFixture fixture)
             Version=SilkNetContext.GL.GetStringS(StringName.Version),ExpectedMovementX=.5,EntityId=71
         },new JsonSerializerOptions { WriteIndented=true }));
         fixture.RendererApi.GetError().ShouldBe(0);
-        graphics.GetStats().DirectionalShadowDrawCalls.ShouldBe(2u);
+        graphics.GetStats().DirectionalShadowDrawCalls.ShouldBe(4u);
         graphics.GetStats().PointShadowDrawCalls.ShouldBe(2u);
     }
 

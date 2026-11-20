@@ -19,10 +19,11 @@ internal sealed class SceneRenderSystem(
     IVertexBufferFactory vertexBufferFactory,
     IIndexBufferFactory indexBufferFactory,
     LodViewportHeight lodViewportHeight,
-    IFrameBufferFactory frameBufferFactory) : ISystem
+    IFrameBufferFactory frameBufferFactory,
+    Engine.Animation.Runtime.IAnimationPoseSource? animationPoseSource = null) : ISystem
 {
     private readonly SceneRenderPipeline _pipeline = new(graphics2D, graphics3D, textureFactory, modelFactory,
-        vertexArrayFactory, vertexBufferFactory, indexBufferFactory, frameBufferFactory);
+        vertexArrayFactory, vertexBufferFactory, indexBufferFactory, frameBufferFactory, animationPoseSource);
 
     public void OnShutdown() => _pipeline.Dispose();
 

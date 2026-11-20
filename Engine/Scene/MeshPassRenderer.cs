@@ -69,7 +69,7 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
                 {
                     ref var surface = ref CollectionsMarshal.AsSpan(data.Surfaces)[i];
                     var submesh = surface.Mesh;
-                    if (mergeCandidate && submesh.LodCount <= 1 && submesh.BakeVertices is not null)
+                    if (mergeCandidate && !submesh.IsSkinned && submesh.LodCount <= 1 && submesh.BakeVertices is not null)
                     {
                         cache.AppendMergeMember(cache.MakeMergeKey(item.Tint, submesh.DiffuseTexture, submesh, surface.Pbr, surface.Emissive),
                             new StaticMeshCache.MergeMember(item.EntityId, submesh, transform, null, 0f));
@@ -89,6 +89,21 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
                                 shadowCasterMaxDistanceSq, shadowCasterViewPosition, skipCastersContainingLight, ref stats)) continue;
                     }
 
+                    if (surface.SkinIndex is int skin && surface.Pose is { } pose)
+                    {
+                        graphics3D.DrawSkinnedMesh(new(submesh,transform,surface.MeshToModel,pose.GetPalette(skin),
+                            item.Tint,item.EntityId,surface.Pbr.Metallic,surface.Pbr.Roughness,surface.Pbr.Ao,surface.Emissive));
+                        stats.MeshDraws++; stats.SingleMaterialDraws++; stats.Instances++;
+                        stats.Vertices+=submesh.VertexCount; stats.Indices+=submesh.IndexCountAt(0);
+                        continue;
+                    }
+                    var surfaceWorld=surface.MeshToModel*transform;
+                    // Legacy unpacked skins retain their static geometry; attributes 6/7 cannot be used for instancing.
+                    if (submesh.IsSkinned)
+                    {
+                        graphics3D.DrawMesh(surfaceWorld,submesh,item.Tint,item.EntityId,surface.Pbr.Metallic,surface.Pbr.Roughness,surface.Pbr.Ao,surface.Emissive);
+                        stats.MeshDraws++; stats.SingleMaterialDraws++; continue;
+                    }
                     // Every pass uses this frame's camera for LOD. Resolve on the first
                     // visible pass only; Build recreates surfaces every frame, including
                     // after a camera move, model reload, or component edit.
@@ -100,7 +115,7 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
                             : MeshLod.Select(submesh, transform, lodView.ViewPosition, lodView, item.LodBias);
                         surface = surface with { LodLevel = level };
                     }
-                    QueueSubmesh(surface, transform, item.Tint, item.EntityId, submesh, surface.LodLevel, ref stats);
+                    QueueSubmesh(surface, surfaceWorld, item.Tint, item.EntityId, submesh, surface.LodLevel, ref stats);
                 }
             }
         }

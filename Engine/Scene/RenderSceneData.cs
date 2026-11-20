@@ -2,6 +2,7 @@ using System.Numerics;
 using Engine.Renderer;
 using Engine.Renderer.Meshes;
 using Engine.Renderer.Textures;
+using Engine.Animation.Runtime;
 
 namespace Engine.Scene;
 
@@ -27,4 +28,5 @@ internal readonly record struct RenderObjectData(
 
 internal readonly record struct SurfaceDrawData(
     Mesh Mesh, SceneRenderDataBuilder.PbrFactors Pbr, Vector3 Emissive, Aabb? WorldBounds,
-    int LodLevel = -1);
+    int LodLevel = -1, AnimationPoseSnapshot? Pose = null, int? SkinIndex = null,
+    Matrix4x4 MeshToModel = default);

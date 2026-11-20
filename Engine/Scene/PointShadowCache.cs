@@ -5,7 +5,8 @@ namespace Engine.Scene;
 
 internal sealed class PointShadowCache
 {
-    internal readonly record struct CasterPose(Matrix4x4 World, Aabb Bounds, bool HasBounds);
+    internal readonly record struct CasterPose(Matrix4x4 World, Aabb Bounds, bool HasBounds,
+        long PoseRevision = 0, long ModelGeneration = 0);
     internal readonly record struct LampPose(Vector3 Position, float Range);
 
     private readonly Dictionary<int, CasterPose> Casters = new();
@@ -47,7 +48,9 @@ internal sealed class PointShadowCache
 
             var moved = previous.World != pose.World
                 || previous.HasBounds != pose.HasBounds
-                || previous.Bounds != pose.Bounds;
+                || previous.Bounds != pose.Bounds
+                || previous.PoseRevision != pose.PoseRevision
+                || previous.ModelGeneration != pose.ModelGeneration;
             if (!moved)
                 continue;
             if (!pose.HasBounds || !previous.HasBounds)

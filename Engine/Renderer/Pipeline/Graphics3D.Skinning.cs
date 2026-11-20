@@ -8,6 +8,7 @@ internal sealed partial class Graphics3D
 {
     private IShader _skinnedModel=null!, _skinnedDepth=null!, _skinnedPointDepth=null!, _skinnedEmissive=null!;
     private SkinPaletteBuffer _skinPalette=null!;
+    private IShader? _shadowSurfaceShader;
     private Matrix4x4 _skinShadowViewProjection=Matrix4x4.Identity;
     private Vector3 _skinPointLightPosition;
     private float _skinPointLightRange;
@@ -36,7 +37,7 @@ internal sealed partial class Graphics3D
         var shader=_shadowPass ? (_pointShadowPass ? _skinnedPointDepth : _skinnedDepth) : _skinnedModel;
         if (_shadowPass)
         {
-            shader.Bind(); shader.SetMat4("u_ViewProjection",_skinShadowViewProjection);
+            shader.SetMat4("u_ViewProjection",_skinShadowViewProjection);
             if (_pointShadowPass)
             {
                 shader.SetFloat3("u_LightPosition",_skinPointLightPosition); shader.SetFloat("u_LightRange",_skinPointLightRange);

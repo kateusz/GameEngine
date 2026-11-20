@@ -36,10 +36,11 @@ public sealed class SceneRenderPipeline : IDisposable
     public SceneRenderPipeline(IGraphics2D graphics2D, IGraphics3D graphics3D,
         ITextureFactory textureFactory, IModelFactory? modelFactory,
         IVertexArrayFactory? vertexArrayFactory = null, IVertexBufferFactory? vertexBufferFactory = null,
-        IIndexBufferFactory? indexBufferFactory = null, IFrameBufferFactory? frameBufferFactory = null)
+        IIndexBufferFactory? indexBufferFactory = null, IFrameBufferFactory? frameBufferFactory = null,
+        Engine.Animation.Runtime.IAnimationPoseSource? animationPoseSource = null)
     {
         this.graphics2D = graphics2D; this.graphics3D = graphics3D; this.textureFactory = textureFactory;
-        _builder = new(textureFactory, modelFactory);
+        _builder = new(textureFactory, modelFactory, animationPoseSource);
         _canMerge = vertexArrayFactory is not null && vertexBufferFactory is not null && indexBufferFactory is not null;
         _meshPass = new(graphics3D, _state.StaticMeshes, vertexArrayFactory, vertexBufferFactory, indexBufferFactory);
         _shadows = new(graphics3D, _meshPass, _state.PointShadows, frameBufferFactory);
