@@ -13,6 +13,8 @@ public sealed class AnimationGraphPanel : IEditorPanel
     internal AnimatedModelData? ModelData { get; private set; }
     private readonly AnimationGraphInspector _inspector=new();
     private string? _error;
+    public string? ErrorMessage => _error;
+    internal void ShowError(string? error) { _error=error; IsVisible=true; }
     public bool IsVisible { get; set; }
     public bool IsFocused { get; private set; }
     public Guid? SelectedStateId { get; private set; }
@@ -66,7 +68,11 @@ public sealed class AnimationGraphPanel : IEditorPanel
         if(expanded)
         {
             IsFocused=ImGui.IsWindowFocused(ImGuiFocusedFlags.RootAndChildWindows);
-            if(Document is not { } document)ImGui.TextWrapped("Otwórz kontroler animacji z przeglądarki zasobów albo utwórz nowy kontroler dla modelu.");
+            if(Document is not { } document)
+            {
+                if(_error is not null)ImGui.TextColored(new(1,.4f,.35f,1),_error);
+                ImGui.TextWrapped("Otwórz kontroler animacji z przeglądarki zasobów albo utwórz nowy kontroler dla modelu.");
+            }
             else
             {
                 ImGui.BeginDisabled(IsReadOnly); Toolbar(document);
@@ -115,6 +121,7 @@ public sealed class AnimationGraphPanel : IEditorPanel
     {
         var document=Document!;
         ImGui.SeparatorText("Klipy modelu");
+        ImGui.BeginChild("clip-list",new(0,MathF.Max(90,ImGui.GetContentRegionAvail().Y*.35f)));
         if(ModelData is { } model)
             for(var i=0;i<model.Clips.Length;i++)
             {
@@ -124,6 +131,7 @@ public sealed class AnimationGraphPanel : IEditorPanel
                 ImGui.PopID();
             }
         else ImGui.TextWrapped("Model nie jest jeszcze wczytany.");
+        ImGui.EndChild();
         ImGui.SeparatorText("Parametry");
         foreach(var parameter in document.Definition.Parameters.ToArray())
         {

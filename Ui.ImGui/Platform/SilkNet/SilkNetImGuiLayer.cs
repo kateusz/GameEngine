@@ -25,6 +25,7 @@ internal sealed class SilkNetImGuiLayer : IImGuiLayer, IDisposable
     private GetClipboardTextFn? _getClipboardTextFn;
     private SetClipboardTextFn? _setClipboardTextFn;
     private bool _disposed;
+    private GCHandle _fontGlyphRanges;
 
     public void OnDetach()
     {
@@ -124,7 +125,7 @@ internal sealed class SilkNetImGuiLayer : IImGuiLayer, IDisposable
             windowEvent.IsHandled = true;
     }
 
-    private static void OnConfigureIo()
+    private void OnConfigureIo()
     {
         var io = ImGuiNET.ImGui.GetIO();
         // No ViewportsEnable: the Silk ImGui controller has no multi-window backend,
@@ -133,9 +134,12 @@ internal sealed class SilkNetImGuiLayer : IImGuiLayer, IDisposable
         io.WantSaveIniSettings = true;
 
         var fontSize = 15.0f;
-        io.Fonts.AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Bold.ttf", fontSize);
+        // The range memory must survive atlas building in ImGuiController, after this callback returns.
+        _fontGlyphRanges=GCHandle.Alloc(new ushort[] { 0x20,0x17f,0x2000,0x206f,0x2190,0x21ff,0 },GCHandleType.Pinned);
+        var ranges=_fontGlyphRanges.AddrOfPinnedObject();
+        io.Fonts.AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Bold.ttf", fontSize,default,ranges);
         // Slightly larger size for modal window titles (ModalDrawer PushFont before BeginPopupModal).
-        io.Fonts.AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Bold.ttf", fontSize + 3.0f);
+        io.Fonts.AddFontFromFileTTF("assets/fonts/opensans/OpenSans-Bold.ttf", fontSize + 3.0f,default,ranges);
 
         SetupImGuiStyle();
     }
@@ -238,6 +242,7 @@ internal sealed class SilkNetImGuiLayer : IImGuiLayer, IDisposable
 
         _controller?.Dispose();
         _controller = null!;
+        if(_fontGlyphRanges.IsAllocated)_fontGlyphRanges.Free();
         _clipboardKeyboard = null;
         if (_clipboardUtf8 != IntPtr.Zero)
         {

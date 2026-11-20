@@ -26,6 +26,7 @@ public sealed class AnimationPreviewRenderer(IGraphics3DFactory graphicsFactory,
     {
         if(session.IsClosed || session.Model is null)return 0;
         var targetState=api.CaptureTargetState(); var renderState=api.CaptureState();
+        IFrameBuffer? boundTarget=null;
         try
         {
             if(!ReferenceEquals(session,_session))
@@ -44,12 +45,16 @@ public sealed class AnimationPreviewRenderer(IGraphics3DFactory graphicsFactory,
             var distance=radius*3*DistanceScale;
             var eye=center+direction*distance;
             var vp=Matrix4x4.CreateLookAt(eye,center,Vector3.UnitY)*Matrix4x4.CreatePerspectiveFieldOfView(.8f,(float)width/height,MathF.Max(.001f,radius*.01f),radius*100);
-            _target.Bind(); api.SetViewport(0,0,width,height); api.SetDepthWrite(true); api.SetBlend(false);
+            _target.Bind(); boundTarget=_target; api.SetViewport(0,0,width,height); api.SetDepthWrite(true); api.SetBlend(false);
             api.SetClearColor(new(.08f,.09f,.11f,1)); api.Clear(); _target.ClearAttachment(1,-1);
             _pipeline!.RenderScene(session.Context,new(vp,eye,PointShadows:false,DirectionalShadows:false,ViewportHeight:height));
             return _target.GetColorAttachmentRendererId();
         }
-        finally { api.RestoreTargetState(targetState); api.RestoreState(renderState); }
+        finally
+        {
+            try { boundTarget?.Unbind(); }
+            finally { api.RestoreTargetState(targetState); api.RestoreState(renderState); }
+        }
     }
     public void Release()
     {
