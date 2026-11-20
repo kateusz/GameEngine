@@ -11,8 +11,12 @@ public readonly record struct JointInfluence(uint Joint0, uint Joint1, uint Join
     {
         var totals = new Dictionary<uint, double>();
         foreach (var influence in input)
-            if (float.IsFinite(influence.Weight) && influence.Weight > 0)
+        {
+            if (!float.IsFinite(influence.Weight) || influence.Weight < 0)
+                throw new ArgumentException("Joint weights must be finite and nonnegative.");
+            if (influence.Weight > 0)
                 totals[influence.JointIndex] = totals.GetValueOrDefault(influence.JointIndex) + influence.Weight;
+        }
         var selected = totals.OrderByDescending(x => x.Value).ThenBy(x => x.Key).Take(4).ToArray();
         var sum = selected.Sum(x => x.Value);
         if (sum <= 0 || !double.IsFinite(sum)) return default;

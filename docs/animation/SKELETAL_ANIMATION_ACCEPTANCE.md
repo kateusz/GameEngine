@@ -26,6 +26,7 @@ animator.Pause();
 animator.Resume();
 animator.PlayClip("walk");      // jawny tryb pojedynczego klipu
 animator.CrossFadeClip("idle", .15f);
+animator.TransitionToState("Move", .15f); // nazwany stan, z zachowaniem przejść grafu
 animator.UseController();       // powrót do świeżego kontrolera
 animator.Stop();                // bind pose, domyślne parametry, wyczyszczone triggery
 animator.Play();
@@ -39,17 +40,17 @@ Istniejące rozpakowane sceny z MeshIndex/Pivot/SuppressDraw pozostają statyczn
 
 Publisher i IslandDash MeshCook używają `AnimationAssetPreparation.Prepare`. Sprawdzają wszystkie kontrolery w `assets`, także nieużywane przez scenę, przygotowują brakujące/stare `.mesh` i walidują model, klipy i parametry. Błąd zawiera ścieżkę assetu i zatrzymuje publikowanie przed podmianą ukończonego outputu. Normalne źródła pozostają w projekcie. `Prepare(root, cookModels: false)` sprawdza przygotowaną paczkę bez importowania źródeł. IslandDash uruchamia przygotowanie przez `run.ps1 -NoRun` lub `run.sh --no-run`.
 
-Format `.mesh` ma wersję 3 i znacznik importera 10; reader zachowuje odczyt statycznych wersji 1 i 2. Osobna sekcja animacji przechowuje szkielet, bindingi, wagi, klipy i bounds. Animowane siatki mają dodatkowy strumień GPU i nie trafiają do statycznego merge/instancingu ani uproszczonych skinned LOD. Statyczny pipeline zachowuje dotychczasowe grupowanie i LOD.
+Format `.mesh` ma wersję 3 i znacznik importera 11; reader zachowuje odczyt statycznych wersji 1 i 2. Osobna sekcja animacji przechowuje szkielet, bindingi, wagi, klipy i bounds. Animowane siatki mają dodatkowy strumień GPU i nie trafiają do statycznego merge/instancingu ani uproszczonych skinned LOD. Statyczny pipeline zachowuje dotychczasowe grupowanie i LOD.
 
 ## Weryfikacja Windows
 
-Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, Windows. Testy importu obejmują oddzielne GLB, glTF i FBX z helperem, dwoma kośćmi i sztywnym akcesorium. MacOS nie był dostępny i **nie jest zweryfikowany**.
+Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, Windows. Testy importu obejmują oddzielne GLB, glTF i FBX z helperem, dwoma kośćmi i sztywnym akcesorium. macOS **nie jest zweryfikowany**; użytkownik jawnie odłożył ten test w tej sesji.
 
 | Sprawdzenie | Wynik |
 |---|---|
 | Pełny build Release | Przechodzi; istniejące ostrzeżenia repozytorium pozostają widoczne w logu |
-| Engine.Tests | 883 testy, zero błędów w końcowym przebiegu z wyłączoną równoległością kolekcji; uwaga poniżej |
-| Editor.Tests | 175 testów, zero błędów |
+| Engine.Tests | 900 testów, zero błędów w końcowym przebiegu z wyłączoną równoległością kolekcji; uwaga poniżej |
+| Editor.Tests | 187 testów, zero błędów |
 | ECS.Tests | 54 testy, zero błędów |
 | Engine.GraphicsTests | 47 testów na rzeczywistym GL, zero błędów i pominięć |
 | IslandDash SelfCheck | Przechodzi; 425 elementów poziomu, 107 kryształów oraz kontrola właściciela transformacji/collidera |
@@ -61,7 +62,7 @@ Sprzęt: NVIDIA GeForce RTX 5060, sterownik 621.01, kontekst **OpenGL 4.1.0**, W
 
 Uruchomienia akceptacyjne używają rzeczywistych klas Editor/Runtime, okien Silk.NET, shaderów i framebufferów. Zewnętrzny harness steruje publicznymi poleceniami edytora oraz wejściem gry i zapisuje obraz z własnego framebufferu. Jest to odbiór programowy w natywnym procesie; nie stanowi ręcznego przeklikania wszystkich gestów myszą. Matematyka drag/drop, portów, zoom i Undo ma osobne testy interakcji.
 
-W końcowym powtórzeniu równoległym wystąpił jeden błąd `BoxCollider2DComponent_SetFriction_ShouldNotBumpRevision`: wspólny statyczny licznik zmienił się z 37 na 45 podczas asercji. Setter Friction nie zwiększa licznika; inne kolekcje testów równolegle zmieniają ten sam globalny stan. Kod fizyki i ten test są niezmienione względem bazy. Wcześniejsze przebiegi równoległe przechodziły, a pełny końcowy przebieg z `<xUnit><ParallelizeTestCollections>false</ParallelizeTestCollections></xUnit>` w runsettings przeszedł 883/883. Log `final-engine-serial.log` i konfiguracja `final-serial.runsettings` są w zachowanym katalogu wykonania. Nie traktujemy nieudanego przebiegu równoległego jako zielonego wyniku.
+W poprzednim odbiorze w powtórzeniu równoległym wystąpił jeden błąd `BoxCollider2DComponent_SetFriction_ShouldNotBumpRevision`: wspólny statyczny licznik zmienił się z 37 na 45 podczas asercji. Setter Friction nie zwiększa licznika; inne kolekcje testów równolegle zmieniają ten sam globalny stan. Kod fizyki i ten test są niezmienione względem bazy. Wcześniejsze przebiegi równoległe przechodziły, a ówczesny pełny przebieg z `<xUnit><ParallelizeTestCollections>false</ParallelizeTestCollections></xUnit>` w runsettings przeszedł 883/883. Log `final-engine-serial.log` i konfiguracja `final-serial.runsettings` są w archiwum `execution-record-followup/` wskazanego niżej katalogu dowodów. Nie traktujemy nieudanego przebiegu równoległego jako zielonego wyniku.
 
 Lokalny katalog dowodów (poza repozytorium):
 
@@ -93,6 +94,35 @@ To krótki lokalny pomiar, nie deklaracja wzrostu FPS ani progu wydajności na i
 
 ## Ograniczenia pierwszej wersji
 
-Końcowy niezależny przegląd potwierdził błąd tożsamości obiektów przy Undo reimportu: samo przywrócenie ID nie aktualizowało referencji zaznaczenia i starszych komend. Poprawka zachowuje oryginalne encje i komponenty; reprezentacja po reimporcie używa kopii. Test `ReimportUndoKeepsEntityAndComponentReferencesForSelectionAndHistory` wykazał błąd przed poprawką i przechodzi po niej. Recenzent został następnie zatrzymany przez limit usługi przed ukończeniem pełnego raportu. Nie jest to pełny, zakończony niezależny review całej gałęzi. Pakiet diff i dziennik wykonania pozostają w `.superpowers/sdd/2026-11-20-skeletal-animation/` do dalszego przeglądu.
+Pełny niezależny przegląd zakresu `f3ae24c5..35e92b55` został ukończony przez nowego recenzenta po wcześniejszym przerwaniu przez limit usługi. Zgłosił jeden błąd krytyczny, 14 ważnych i cztery drobne uwagi. Krytyczne i ważne ustalenia sprawdzono i poprawiono w jednym przebiegu po review. Poprawek nie przedstawiamy jako ponownie zatwierdzonych przez niezależnego recenzenta; ich dowodem są regresje oraz poniższe przebiegi.
 
-Jeden płaski graf i jedna warstwa; klipy wyłącznie z przypisanego modelu. Nie ma IK, retargetingu, root motion sterującego encją, morph targets, blend trees, Any State ani importu STEP/CUBICSPLINE. Ujemne tempo jest błędem; tempo zero nie zastępuje pauzy grafu. Przejścia automatyczne nie nakładają się na trwające mieszanie. Animator odrzucony przez błędną konfigurację pokazuje błąd, a renderer używa bind pose zgodnej generacji modelu. Sprawdzenie macOS wymaga osobnego hosta.
+| Ustalenie | Poprawka i pokrycie |
+|---|---|
+| C1 — spóźnione przypisanie modelu do innej sceny o tych samych ID | Snapshot sceny, projektu, encji, komponentów i całego zaznaczenia; anulowanie przed uploadem GPU i przed zmianą historii; dodatkowa kontrola tożsamości w reimporcie |
+| I1 — jedna geometria używana z różnymi skinami lub sztywno | Oddzielne definicje mesh dla każdej pary mesh/skin przed importem Assimp; regresje GLB i glTF z dwoma szkieletami i sztywnym użyciem, bez modyfikowania źródła |
+| I2 — zerowa skala i shear w bind transform | Zerowa skala TRS jest obsługiwana; shear odrzucany przy walidacji assetu, przed utworzeniem pozy i cookowaniem |
+| I3 — nieaktualny cache po zmianie zewnętrznego `.bin` | Hash glTF obejmuje lokalne bufory; reload i pakowanie sprawdzają te same zależności, także przy zachowaniu timestampów; brak bufora blokuje przygotowanie |
+| I4 — utrata wielu celów przy zimnym ładowaniu / brak ostrzeżenia | Niezmienny zestaw celów gestu, potwierdzenie usunięcia poddrzew, jedna operacja historii z walidacją wszystkich celów i odwróceniem zmian; zwykłe statyczne przypisanie wielu modeli zachowuje dzieci |
+| I5 — Redo odłącza komponenty używane przez późniejsze komendy | Zachowane oryginalne i docelowe obiekty reprezentacji; regresja Reimport → Clear → Undo ×2 → Redo ×2 |
+| I6 — zapis bez metadanych lub z metadanymi poprzedniego modelu | Zapis wymaga metadanych dokładnie bieżącego powiązania; stary plik pozostaje nietknięty po odmowie |
+| I7 — brudny dokument i oczekujące akcje po zmianie projektu | Zamknięcie usuwa oczekujące akcje i zawiesza dokument; bez rozwiązywania jego modelu w nowym projekcie; zapis dotyczy oryginalnego pliku i oryginalnego zweryfikowanego powiązania |
+| I8 — nakładające się strzałki OR | Oddzielne krzywe równoległych przejść, test wyboru każdej krawędzi przez ścieżkę hit-testu używaną przez canvas |
+| I9 — mieszanie do stanu z tempem zero nie kończy się | Zegar mieszania niezależny od tempa klipu, pauza nadal zamraża całą instancję |
+| I10 — błędny kontroler odczytywany i rzucający wyjątek w każdym ticku | Cache błędu według tożsamości/configu/generacji modelu i stempla pliku; ponowna próba po zmianie, test naprawy kontrolera; poprawna instancja zachowuje szybki odczyt bez dostępu do pliku |
+| I11 — przeładowanie usuwa polecenia już wysłane w tej klatce | Wymiana runtime tego samego komponentu zachowuje jego kolejkę; regresja Pause wysłanej przed zmianą generacji |
+| I12 — podgląd ignoruje reimport wykonany przez innego właściciela | Obserwacja generacji cache przed podglądem; wspólna podmiana modelu i listy klipów, bezpieczne wycofanie podglądu po usunięciu szkieletu i powrót po jego przywróceniu |
+| I13 — brak API nazwanego stanu | Kolejkowane `TransitionToState(name, fadeSeconds)` utrzymuje tryb kontrolera i jego wyjścia; walidacja nazwy i czasu, test polecenia przed załadowaniem i późniejszego triggera |
+| I14 — ujemne/NaN wagi cicho odfiltrowywane | Walidacja surowych accessorów glTF przed filtrowaniem Assimp oraz natywnych wag kości i redukcji; zerowe wagi nadal oznaczają geometrię sztywną |
+
+Końcowy przebieg po poprawkach: build Release bez błędów; Engine 900/900 (kolekcje szeregowo), Editor 187/187, ECS 54/54, Graphics 47/47 bez pominięć, SelfCheck i staging IslandDash przechodzą. Ponowiono natywny odbiór: source-free runtime 500 klatek i Editor 730 klatek, oba `Failed: false`, z przeładowaniem modelu i zamknięciem projektu. Artefakty są w `followup-runtime/`, `followup-editor/`, `run-followup/`; logi testów `followup-*.log` w archiwum `execution-record-followup/` wskazanego wyżej katalogu dowodów. Pierwszy start harnessu Editor z katalogu repozytorium nie znalazł względnego zasobu `Resources/Icons/Hierarchy/Node.png`; uruchomienie z katalogu zbudowanej aplikacji przeszło. Nie zaliczono nieudanego startu jako odbioru.
+
+Cztery drobne uwagi odłożono zgodnie z przebiegiem wykonywania planu:
+
+- Inspector triggera nadal oferuje `IsNotSet`, które walidator odrzuca; należy wybrać `IsSet`.
+- W dropdownach klipów anonimowe/powtarzające się nazwy nie mają jeszcze osobnych ImGui ID i czytelnych etykiet; listę grafu można przeciągać, a w stanie wpisać dokładny ID klipu.
+- Graf nadal serializuje i waliduje dokument częściej niż wymaga zmiana rewizji; optymalizacja pozostaje osobnym zadaniem.
+- Skinned normal mapping nie zachowuje znaku tangent frame na lustrzanych UV/odbiciach. To ograniczona wada oświetlenia materiału; nie zmienia pozy, kości ani sterowania animacją. Zachowano ocenę minor z review, a taki materiał wymaga osobnej poprawki i odbioru GPU.
+
+Nie rozszerzano zatwierdzonego zakresu o IK, retargeting, root-motion physics, blend trees, skinned instancing/LOD, edycję klatek ani nieliniową interpolację. Wyniki programowego odbioru Windows nie dowodzą ręcznego przeklikania wszystkich gestów ani działania macOS.
+
+Jeden płaski graf i jedna warstwa; klipy wyłącznie z przypisanego modelu. Nie ma IK, retargetingu, root motion sterującego encją, morph targets, blend trees, Any State ani importu STEP/CUBICSPLINE. Ujemne tempo jest błędem; tempo zero nie zastępuje pauzy grafu. Przejścia automatyczne nie nakładają się na trwające mieszanie. Animator odrzucony przez błędną konfigurację pokazuje błąd, a renderer używa bind pose zgodnej generacji modelu. Sprawdzenie macOS jest odłożone decyzją użytkownika i wymaga osobnego hosta.

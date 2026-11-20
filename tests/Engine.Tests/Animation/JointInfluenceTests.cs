@@ -6,6 +6,10 @@ namespace Engine.Tests.Animation;
 
 public class JointInfluenceTests
 {
+    [Theory]
+    [InlineData(-1f)] [InlineData(float.NaN)] [InlineData(float.PositiveInfinity)]
+    public void InvalidRawWeightFails(float weight) => Should.Throw<ArgumentException>(()=>JointInfluence.Reduce([new(0,weight)]));
+
     [Fact]
     public void Reduce_KeepsLargestFourAndNormalizes()
     {
@@ -18,7 +22,7 @@ public class JointInfluenceTests
     [Fact]
     public void Reduce_NoValidWeight_IsRigid()
     {
-        JointInfluence.Reduce([new(1, -1), new(2, float.NaN), new(3, 0)]).Weights.ShouldBe(Vector4.Zero);
+        JointInfluence.Reduce([new(1, 0), new(2, 0), new(3, 0)]).Weights.ShouldBe(Vector4.Zero);
     }
 
     [Fact]

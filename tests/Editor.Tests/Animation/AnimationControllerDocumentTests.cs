@@ -18,6 +18,23 @@ public class AnimationControllerDocumentTests
     }
 
     [Fact]
+    public void SaveRequiresMetadataForCurrentBindingAndPreservesFile()
+    {
+        var path=System.IO.Path.GetTempFileName();
+        try
+        {
+            System.IO.File.WriteAllText(path,"original");
+            var document=new AnimationControllerDocument(Graph(),path);
+            document.TrySave(out _).ShouldBeFalse();
+            document.ValidationModel=AnimationPreviewSessionTests.Model().AnimationData;
+            document.Apply(new AnimationGraphEdit("Model", d=>d with { ModelPath="assets/other.glb" }));
+            document.TrySave(out _).ShouldBeFalse();
+            System.IO.File.ReadAllText(path).ShouldBe("original");
+        }
+        finally { System.IO.File.Delete(path); }
+    }
+
+    [Fact]
     public void DeleteStateUndoRestoresEdgesAndEntry()
     {
         var graph=Graph(); var document=new AnimationControllerDocument(graph,"unused.animcontroller");
@@ -60,7 +77,7 @@ public class AnimationControllerDocumentTests
         var path=System.IO.Path.Combine(System.IO.Path.GetTempPath(),Guid.NewGuid()+".animcontroller");
         try
         {
-            var graph=Graph(); var document=new AnimationControllerDocument(graph,path);
+            var graph=Graph(); var document=new AnimationControllerDocument(graph,path) { ValidationModel=AnimationPreviewSessionTests.Model().AnimationData };
             document.Apply(AnimationGraphEdit.MoveNode(graph.EntryStateId,new(100,200)));
             document.TrySave(out var error).ShouldBeTrue(error); document.IsDirty.ShouldBeFalse();
             AnimationControllerSerializer.TryLoad(path,out var loaded,out error).ShouldBeTrue(error);

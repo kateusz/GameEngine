@@ -1,5 +1,6 @@
 using System.Numerics;
 using Editor.Features.History.Commands;
+using Editor.Features.Models;
 using Editor.Tests.History;
 using Engine.Animation.Assets;
 using Engine.Renderer.Models;
@@ -14,6 +15,52 @@ public class AnimatedModelImportTests
 {
     private static Model Model() => new("character.glb",[],new ModelSceneNode("root",[],[new("body",[0],[])],Matrix4x4.CreateTranslation(2,0,0)),
         new AnimatedModelData([new("root",-1,Matrix4x4.CreateTranslation(2,0,0))],[new(0,0)],[],[]));
+    [Fact]
+    public void AssignmentCapturesSelectionBeforeLoadCompletes()
+    {
+        using var scene=SpawnModelEntityCommandTests.CreateScene(); var a=scene.CreateEntity("a"); var b=scene.CreateEntity("b");
+        foreach(var e in new[]{a,b})e.AddComponent(new ModelRendererComponent());
+        var selected=new List<ECS.Entity> { a,b }; var gesture=new ModelAssignmentContext(scene,selected);
+        selected.Clear(); selected.Add(a); // MultiField/Inspector selection has changed while a cold load is pending.
+        new AssignModelsCommand(gesture,Model(),"new.glb").Execute().ShouldBeTrue();
+        a.HasComponent<AnimatorComponent>().ShouldBeTrue(); b.HasComponent<AnimatorComponent>().ShouldBeTrue();
+    }
+
+    [Fact]
+    public void StaticMultiAssignmentPreservesChildrenAndIsUndoable()
+    {
+        using var scene=SpawnModelEntityCommandTests.CreateScene();
+        var a=scene.CreateEntity("one"); var b=scene.CreateEntity("two"); var child=scene.CreateEntity("child"); scene.SetParent(child,a);
+        foreach(var e in new[]{a,b})e.AddComponent(new ModelRendererComponent { ModelPath="old",MeshIndex=3 });
+        var command=new AssignModelsCommand(new(scene,[a,b]),new Model("static.glb",[]),"new.glb"); command.Execute().ShouldBeTrue();
+        scene.Context.GetById(child.Id).ShouldBeSameAs(child); a.GetComponent<ModelRendererComponent>().ModelPath.ShouldBe("new.glb");
+        command.Undo(); a.GetComponent<ModelRendererComponent>().MeshIndex.ShouldBe(3); b.GetComponent<ModelRendererComponent>().ModelPath.ShouldBe("old");
+    }
+
+    [Fact]
+    public void AssignmentSnapshotsAllTargetsAndBatchesUndo()
+    {
+        using var scene=SpawnModelEntityCommandTests.CreateScene();
+        var targets=new[]{scene.CreateEntity("one"),scene.CreateEntity("two")};
+        foreach(var e in targets)e.AddComponent(new ModelRendererComponent { ModelPath="old",SuppressDraw=true });
+        var captured=new ModelAssignmentContext(scene,targets); var command=new AssignModelsCommand(captured,Model(),"new.glb");
+        command.Execute().ShouldBeTrue(); foreach(var e in targets)e.HasComponent<AnimatorComponent>().ShouldBeTrue();
+        command.Undo(); foreach(var e in targets)e.GetComponent<ModelRendererComponent>().ModelPath.ShouldBe("old");
+        command.Execute().ShouldBeTrue(); command.Undo();
+        targets[1].RemoveComponent<ModelRendererComponent>(); targets[1].AddComponent(new ModelRendererComponent());
+        command.Execute().ShouldBeFalse(); targets[0].GetComponent<ModelRendererComponent>().ModelPath.ShouldBe("old");
+    }
+
+    [Fact]
+    public void AssignmentRejectsMatchingIdInNewSceneAndReplacedComponents()
+    {
+        using var a=SpawnModelEntityCommandTests.CreateScene(); using var b=SpawnModelEntityCommandTests.CreateScene();
+        var old=a.CreateEntity("old"); old.AddComponent(new ModelRendererComponent());
+        var other=b.CreateEntity("other"); old.Id.ShouldBe(other.Id);
+        var context=new ModelAssignmentContext(a,[old]); context.IsCurrent(b).ShouldBeFalse();
+        old.RemoveComponent<ModelRendererComponent>(); old.AddComponent(new ModelRendererComponent()); context.IsCurrent(a).ShouldBeFalse();
+    }
+
     [Fact]
     public void DropSkinnedModelCreatesSingleHostWithAnimator()
     {
@@ -52,6 +99,26 @@ public class AnimatedModelImportTests
         scene.Context.GetById(child.Id).ShouldBeSameAs(child); previous.Undo();
         scene.Context.GetById(child.Id).HasComponent<VisibilityZoneComponent>().ShouldBeFalse();
         command.Execute(); command.Undo(); scene.Context.GetById(host.Id).ShouldBeSameAs(host);
+    }
+    [Fact]
+    public void ReimportRedoKeepsForwardRendererUsedByLaterHistory()
+    {
+        using var scene=SpawnModelEntityCommandTests.CreateScene(); var host=scene.CreateEntity("host");
+        host.AddComponent(new TransformComponent()); host.AddComponent(new ModelRendererComponent());
+        var import=new ReimportAnimatedModelCommand(scene,host,Model(),"assets/character.glb"); import.Execute();
+        var forward=host.GetComponent<ModelRendererComponent>();
+        var clear=new ClearImportedModelCommand(scene,host,forward); clear.Execute(); clear.Undo(); import.Undo();
+        import.Execute(); clear.Execute(); host.GetComponent<ModelRendererComponent>().ModelPath.ShouldBeNull();
+        host.GetComponent<ModelRendererComponent>().ShouldBeSameAs(forward);
+    }
+    [Fact]
+    public void StaleEntityFromAnotherSceneCannotReimportMatchingId()
+    {
+        using var a=SpawnModelEntityCommandTests.CreateScene(); using var b=SpawnModelEntityCommandTests.CreateScene();
+        var old=a.CreateEntity("old"); var unrelated=b.CreateEntity("other"); old.Id.ShouldBe(unrelated.Id);
+        var child=b.CreateEntity("child"); b.SetParent(child,unrelated);
+        new ReimportAnimatedModelCommand(b,old,Model(),"assets/character.glb").Execute().ShouldBeFalse();
+        b.Context.Contains(child.Id).ShouldBeTrue();
     }
     [Fact]
     public void PreservedIdCollisionFailsBeforeRestoringAnyEntities()

@@ -8,6 +8,13 @@ internal static class RuntimeMeshBuilder
 
     public static bool TryEnsureUpToDate(string sourcePath)
     {
+        try { return EnsureCore(sourcePath); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException)
+        { Logger.Warning(e,"Failed to prepare model {Path}",sourcePath); return false; }
+    }
+
+    private static bool EnsureCore(string sourcePath)
+    {
         var normalizedPath = Path.GetFullPath(sourcePath);
         if (!RuntimeMeshPaths.IsModelSourceExtension(normalizedPath))
         {
@@ -48,9 +55,8 @@ internal static class RuntimeMeshBuilder
         return RuntimeMeshWriter.TryWrite(siblingPath, imported, stamp);
     }
 
-    // ponytail: mtime + size + importer version only, no SHA256 of the source GLB.
-    // Ceiling: a same-size edit that also moves the source mtime backwards is missed — re-cook manually.
-    private static bool SiblingStampMatchesSource(string sourcePath, string siblingPath)
+    // glTF includes external buffer hashes. Single-file sources retain the existing fast stamp.
+    internal static bool SiblingStampMatchesSource(string sourcePath, string siblingPath)
     {
         var sourceInfo = new FileInfo(sourcePath);
         if (new FileInfo(siblingPath).LastWriteTimeUtc < sourceInfo.LastWriteTimeUtc)
@@ -72,6 +78,8 @@ internal static class RuntimeMeshBuilder
             return false;
 
         return fileStamp.SourceSize == (ulong)sourceInfo.Length
+               && (!Path.GetExtension(sourcePath).Equals(".gltf",StringComparison.OrdinalIgnoreCase)
+                   || fileStamp.SourceSha256.AsSpan().SequenceEqual(RuntimeMeshStamp.FromFile(sourcePath).SourceSha256))
                && fileStamp.ImporterVersion == RuntimeMeshFormat.ImporterVersion
                && fileStamp.PostProcessFlags == RuntimeMeshFormat.AssimpPostProcessFlags;
     }

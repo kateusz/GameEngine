@@ -7,6 +7,13 @@ namespace Engine.Tests.Animation;
 
 public class ClipPlaybackTests
 {
+    [Fact]
+    public void ZeroClipSpeedStillFinishesCrossFade()
+    {
+        var player=Player(); player.Play("move",true,1); player.Tick(.2);
+        player.CrossFade("move",.25f,true); player.SetSpeed(0); player.Tick(.3);
+        player.CurrentTime.ShouldBe(0); player.IsBlending.ShouldBeFalse();
+    }
     private static ClipPlayback Player()
     {
         var model = new AnimatedModelData([new("root", -1, Matrix4x4.Identity)], [], [],

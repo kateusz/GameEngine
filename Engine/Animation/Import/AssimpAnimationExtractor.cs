@@ -43,6 +43,8 @@ internal static class AssimpAnimationExtractor
                 {
                     var value = bone->MWeights[w];
                     if (value.MVertexId >= influences.Length) throw new ArgumentException("Bone weight has an invalid vertex index.");
+                    if (!float.IsFinite(value.MWeight) || value.MWeight<0)
+                        throw new ArgumentException($"Mesh '{nativeMesh->MName.AsString}', bone '{bone->MName.AsString}': weight must be finite and nonnegative.");
                     influences[value.MVertexId].Add(new(j, value.MWeight));
                 }
             }

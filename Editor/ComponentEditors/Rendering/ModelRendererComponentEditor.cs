@@ -22,76 +22,28 @@ public class ModelRendererComponentEditor(
     IEditorHistory history,
     ISceneContext sceneContext) : ComponentEditor<ModelRendererComponent>(history)
 {
-    private (IScene Scene,Entity Entity,Model Model,string Path)? _pendingReimport;
+    private (ModelAssignmentContext Context,Model Model,string Path,Func<bool> IsCurrent)? _pendingReimport;
+    private long _assignmentGeneration;
     private string? _reimportError;
     protected override string DisplayName => "Model Renderer";
 
     protected override void DrawContent(ModelRendererComponent component, Entity entity)
     {
+        var scene=sceneContext.ActiveScene;
+        var assignment=new ModelAssignmentContext(scene,MultiField.For(entity).ToArray());
+        var project=PathBuilder.AssetsPath;
+        long requestGeneration=_assignmentGeneration;
+        bool Current() => assignment.IsCurrent(sceneContext.ActiveScene)
+            && sceneContext.State==SceneState.Edit && PathBuilder.AssetsPath==project && requestGeneration==_assignmentGeneration;
         modelDropTarget.Draw("Model", (relativePath, model) =>
             {
-                var scene = sceneContext.ActiveScene;
-
-                if (relativePath is null)
-                {
-                    if (scene is null)
-                    {
-                        MultiField.WriteEach(entity, static (Entity e, string? _) =>
-                        {
-                            var c = e.GetComponent<ModelRendererComponent>();
-                            c.ModelPath = null;
-                            c.MeshIndex = null;
-                            c.SuppressDraw = false;
-                        }, null);
-                        return;
-                    }
-
-                    foreach (var target in MultiField.For(entity))
-                    {
-                        if (!target.TryGetComponent<ModelRendererComponent>(out var renderer))
-                            continue;
-                        history.Execute(new ClearImportedModelCommand(scene, target, renderer));
-                    }
-
-                    return;
-                }
-
-                if (MultiField.Targets is not null)
-                {
-                    if(model?.AnimationData is not null && scene is not null)
-                    {
-                        foreach(var target in MultiField.For(entity))history.Execute(new ReimportAnimatedModelCommand(scene,target,model,relativePath));
-                        return;
-                    }
-                    MultiField.WriteEach(entity, (Entity e, string path) =>
-                    {
-                        var c = e.GetComponent<ModelRendererComponent>();
-                        c.ModelPath = path;
-                        c.MeshIndex = null;
-                        c.SuppressDraw = false;
-                    }, relativePath);
-                    return;
-                }
-
-                if (scene == null)
-                {
-                    component.ModelPath = relativePath;
-                    component.MeshIndex = null;
-                    component.SuppressDraw = false;
-                    return;
-                }
-
-                if (model is null)
-                    return;
-
-                if(model.AnimationData is not null && (component.MeshIndex is not null || component.SuppressDraw))
-                {
-                    _pendingReimport=(scene,entity,model,relativePath); return;
-                }
-
-                history.Execute(new ImportModelHierarchyCommand(scene, entity, component, model, relativePath));
-            }, modelLoadService,
-            MultiField.UniformPath(entity, e => e.GetComponent<ModelRendererComponent>().ModelPath));
+                if(!Current())return;
+                if(assignment.Scene is not null && model?.AnimationData is not null && assignment.Targets.Any(t=>t.Renderer.MeshIndex is not null
+                    || t.Renderer.SuppressDraw || assignment.Scene!.GetChildren(t.Entity).Any()))
+                { _pendingReimport=(assignment,model,relativePath!,Current); return; }
+                history.Execute(new AssignModelsCommand(assignment!,model,relativePath));
+            },modelLoadService,MultiField.UniformPath(entity,e=>e.GetComponent<ModelRendererComponent>().ModelPath),
+            Current,()=>requestGeneration=++_assignmentGeneration);
 
         DrawMaterialFields(entity);
         DrawVisibilityZonePicker(entity);
@@ -105,23 +57,31 @@ public class ModelRendererComponentEditor(
             && ImGui.Button("Reimportuj jako model animowany..."))
         {
             var path=component.ModelPath; var scene=sceneContext.ActiveScene;
-            if(scene is not null)modelLoadService.Request(PathBuilder.Resolve(path),model=>
+            if(scene is not null)
             {
-                if(!ReferenceEquals(sceneContext.ActiveScene,scene) || !scene.Context.Contains(entity.Id) || !ReferenceEquals(scene.Context.GetById(entity.Id),entity))return;
-                if(model?.AnimationData is null)_reimportError="Model nie zawiera danych animacji.";
-                else _pendingReimport=(scene,entity,model,path);
-            });
+                var assignment=new ModelAssignmentContext(scene,MultiField.For(entity).ToArray());
+                var project=PathBuilder.AssetsPath; var generation=++_assignmentGeneration;
+                bool Current() => sceneContext.State==SceneState.Edit && assignment.IsCurrent(sceneContext.ActiveScene)
+                    && PathBuilder.AssetsPath==project && generation==_assignmentGeneration;
+                modelLoadService.Request(PathBuilder.Resolve(path),model=>
+                {
+                    if(!Current())return;
+                    if(model?.AnimationData is null)_reimportError="Model nie zawiera danych animacji.";
+                    else _pendingReimport=(assignment,model,path,Current);
+                },isCurrent:Current);
+            }
         }
         if(_reimportError is not null)ImGui.TextWrapped(_reimportError);
-        if(_pendingReimport is not { } pending || pending.Entity.Id!=entity.Id)return;
+        if(_pendingReimport is not { } pending)return;
+        if(!pending.IsCurrent()) { _pendingReimport=null; return; }
+        if(!pending.Context.Targets.Any(t=>ReferenceEquals(t.Entity,entity)))return;
         ImGui.OpenPopup("Zastąpić poddrzewo modelu?");
         if(ImGui.BeginPopupModal("Zastąpić poddrzewo modelu?",ImGuiWindowFlags.AlwaysAutoResize))
         {
             ImGui.TextWrapped("Reimport zastąpi komponent renderowania i usunie dzieci wybranego modelu, w tym ich lokalne edycje. Cofnięcie przywróci poprzednią reprezentację i identyfikatory encji.");
             if(ImGui.Button("Reimportuj"))
             {
-                if(ReferenceEquals(sceneContext.ActiveScene,pending.Scene) && pending.Scene.Context.Contains(pending.Entity.Id))
-                    history.Execute(new ReimportAnimatedModelCommand(pending.Scene,pending.Entity,pending.Model,pending.Path));
+                if(pending.IsCurrent())history.Execute(new AssignModelsCommand(pending.Context,pending.Model,pending.Path));
                 _pendingReimport=null; ImGui.CloseCurrentPopup();
             }
             ImGui.SameLine(); if(ImGui.Button("Anuluj")) { _pendingReimport=null; ImGui.CloseCurrentPopup(); }

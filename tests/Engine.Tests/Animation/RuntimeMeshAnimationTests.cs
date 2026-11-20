@@ -21,6 +21,23 @@ public class RuntimeMeshAnimationTests
     }
 
     [Fact]
+    public void ExternalBufferEditsInvalidateCookEvenWithPreservedTimestamps()
+    {
+        var folder=Path.Combine(Path.GetTempPath(),"buffer-cook-"+Guid.NewGuid()); Directory.CreateDirectory(folder);
+        try
+        {
+            var source=Path.Combine(folder,"two-bones.gltf"); var buffer=Path.Combine(folder,"two-bones.bin");
+            foreach(var file in new[]{"two-bones.gltf","two-bones.bin"})File.Copy(Path.Combine(AppContext.BaseDirectory,"TestAssets","Animation",file),Path.Combine(folder,file));
+            RuntimeMeshBuilder.TryEnsureUpToDate(source).ShouldBeTrue(); var before=File.ReadAllBytes(source+".mesh");
+            var time=File.GetLastWriteTimeUtc(buffer); var bytes=File.ReadAllBytes(buffer);
+            bytes[0]^=1; File.WriteAllBytes(buffer,bytes); File.SetLastWriteTimeUtc(buffer,time);
+            RuntimeMeshBuilder.TryEnsureUpToDate(source).ShouldBeTrue(); File.ReadAllBytes(source+".mesh").ShouldNotBe(before);
+            File.Delete(buffer); RuntimeMeshBuilder.TryEnsureUpToDate(source).ShouldBeFalse();
+        }
+        finally { Directory.Delete(folder,true); }
+    }
+
+    [Fact]
     public void RoundTrip_TwoSkinsAndClips()
     {
         var source = Source();

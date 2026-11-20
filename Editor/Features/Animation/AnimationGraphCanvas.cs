@@ -26,6 +26,17 @@ internal sealed class AnimationGraphCanvas
     }
     public void Reset() { _drag=null; _connect=null; Pan=new(32,40); Zoom=1; }
 
+    internal static Vector2[] EdgeCurve(Engine.Animation.Controllers.AnimationControllerDefinition definition,
+        Guid edgeId,Vector2 start,Vector2 end,float zoom=1)
+    {
+        var edge=definition.Transitions.Single(e=>e.Id==edgeId);
+        var siblings=definition.Transitions.Where(e=>e.SourceStateId==edge.SourceStateId && e.TargetStateId==edge.TargetStateId).ToArray();
+        var lane=(Array.FindIndex(siblings,e=>e.Id==edgeId)-(siblings.Length-1)*.5f)*48*zoom;
+        return AnimationGraphGeometry.Curve(start,end,lane:lane);
+    }
+    internal static Guid? HitTransition(IEnumerable<(Guid Id,Vector2[] Curve)> edges,Vector2 point,float tolerance=7)
+        => edges.Where(e=>AnimationGraphGeometry.HitTestEdge(point,e.Curve,tolerance)).Select(e=>(Guid?)e.Id).LastOrDefault();
+
     public unsafe void Draw(AnimationGraphPanel panel)
     {
         var document=panel.Document!; var definition=document.Definition;
@@ -43,18 +54,21 @@ internal sealed class AnimationGraphCanvas
         for(var y=Pan.Y%spacing;y<size.Y;y+=spacing)draw.AddLine(origin+new Vector2(0,y),origin+new Vector2(size.X,y),0x242c3338);
         Vector2 Position(Guid id) => origin+AnimationGraphGeometry.WorldToScreen(_drag==id ? _dragPosition : definition.EditorLayout.GetValueOrDefault(id),Pan,Zoom);
         var clicked=hovered && ImGui.IsMouseClicked(ImGuiMouseButton.Left); var hit=false;
+        var hitEdges=new List<(Guid Id,Vector2[] Curve)>();
         foreach(var edge in definition.Transitions)
         {
             if(!definition.States.Any(s => s.Id==edge.SourceStateId) || !definition.States.Any(s => s.Id==edge.TargetStateId))continue;
             var start=Position(edge.SourceStateId)+new Vector2(NodeSize.X,NodeSize.Y*.5f)*Zoom;
             var end=Position(edge.TargetStateId)+new Vector2(0,NodeSize.Y*.5f)*Zoom;
-            var curve=AnimationGraphGeometry.Curve(start,end);
+            var curve=EdgeCurve(definition,edge.Id,start,end,Zoom);
+            hitEdges.Add((edge.Id,curve));
             var selected=panel.SelectedTransitionId==edge.Id; var color=panel.ActivePreviewTransition==edge.Id ? 0xff88e48au : selected ? 0xff70d9ffu : 0xff82938du;
             for(var i=1;i<curve.Length;i++)draw.AddLine(curve[i-1],curve[i],color,selected?3:2);
             var direction=Vector2.Normalize(curve[^1]-curve[^2]); var side=new Vector2(-direction.Y,direction.X);
             draw.AddTriangleFilled(end,end-direction*10*Zoom+side*5*Zoom,end-direction*10*Zoom-side*5*Zoom,color);
-            if(clicked && AnimationGraphGeometry.HitTestEdge(mouse,curve,7)) { panel.SelectTransition(edge.Id); hit=true; }
+
         }
+        if(clicked && HitTransition(hitEdges,mouse) is { } hitEdge) { panel.SelectTransition(hitEdge); hit=true; }
         foreach(var state in definition.States)
         {
             var pos=Position(state.Id); var end=pos+NodeSize*Zoom; var selected=panel.SelectedStateId==state.Id;

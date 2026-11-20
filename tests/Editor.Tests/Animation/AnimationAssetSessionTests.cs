@@ -7,6 +7,49 @@ namespace Editor.Tests.Animation;
 public class AnimationAssetSessionTests
 {
     [Fact]
+    public void ProjectCloseDoesNotRelabelOldMetadataAsNewModelBinding()
+    {
+        var callbacks=new List<Action<Model?>>(); var panel=new AnimationGraphPanel();
+        using var session=new AnimationAssetSession(panel,(_,ready)=>callbacks.Add(ready),p=>p);
+        var doc=new AnimationControllerDocument(AnimationControllerDocumentTests.Graph(),"unused.animcontroller");
+        session.OpenDocument(doc); callbacks[0](AnimationPreviewSessionTests.Model());
+        doc.Apply(AnimationGraphEdit.SetModel("assets/other.glb")); session.ProjectClosing();
+        doc.TrySave(out _).ShouldBeFalse(); session.Document.ShouldBeSameAs(doc);
+    }
+
+    [Fact]
+    public void RemovingSkeletonOnExternalReloadRetiresPreviewAndCanRecover()
+    {
+        var panel=new AnimationGraphPanel(); var current=AnimationPreviewSessionTests.Model();
+        using var session=new AnimationAssetSession(panel,(_,ready)=>ready(current),p=>p,_=>current);
+        session.OpenDocument(new(AnimationControllerDocumentTests.Graph(),"current.animcontroller"));
+        current=new Model(current.Path,[]); session.Tick(TimeSpan.Zero,false);
+        session.Preview.ShouldBeNull(); panel.ModelData.ShouldBeNull();
+        current=AnimationPreviewSessionTests.Model(); session.Tick(TimeSpan.Zero,false); session.Preview!.Model.ShouldBeSameAs(current);
+    }
+
+    [Fact]
+    public void ClosedProjectDoesNotExecutePendingActionOrResolveNewProject()
+    {
+        var loads=0; var panel=new AnimationGraphPanel();
+        using var session=new AnimationAssetSession(panel,(_,_)=>loads++,p=>p);
+        var doc=new AnimationControllerDocument(AnimationControllerDocumentTests.Graph(),"old.animcontroller",true);
+        session.OpenDocument(doc); session.RequestClose(); session.ProjectClosing();
+        session.HasUnsavedPrompt.ShouldBeFalse(); panel.IsVisible=true;
+        session.Tick(TimeSpan.Zero,false); loads.ShouldBe(1); session.Document.ShouldBeSameAs(doc);
+    }
+
+    [Fact]
+    public void PreviewTracksModelReplacedByAnotherCaller()
+    {
+        var panel=new AnimationGraphPanel(); var current=AnimationPreviewSessionTests.Model();
+        using var session=new AnimationAssetSession(panel,(_,ready)=>ready(current),p=>p, _=>current);
+        session.OpenDocument(new(AnimationControllerDocumentTests.Graph(),"current.animcontroller"));
+        current=AnimationPreviewSessionTests.Model(); session.Tick(TimeSpan.Zero,false);
+        session.Preview!.Model.ShouldBeSameAs(current); panel.ModelData.ShouldBeSameAs(current.AnimationData);
+    }
+
+    [Fact]
     public void InvalidControllerOpenShowsErrorWithoutReplacingCurrentDocument()
     {
         var panel=new AnimationGraphPanel(); using var session=new AnimationAssetSession(panel,(_,_)=>{},p=>p);

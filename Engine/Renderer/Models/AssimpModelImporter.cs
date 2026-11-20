@@ -35,9 +35,14 @@ internal sealed class AssimpModelImporter : IDisposable
             return null;
         }
 
+        AnimationImportSource importSource;
+        try { importSource=AnimationImportSource.Prepare(normalizedPath); }
+        catch(Exception e) when(e is IOException or UnauthorizedAccessException or ArgumentException or System.Text.Json.JsonException or InvalidOperationException or OverflowException)
+        { Logger.Warning(e,"Cannot prepare animation source {Path}",normalizedPath); return null; }
+        using var ownedImportSource=importSource;
         unsafe
         {
-            var scene = _assimp.ImportFile(normalizedPath, RuntimeMeshFormat.AssimpPostProcessFlags);
+            var scene = _assimp.ImportFile(importSource.Path, RuntimeMeshFormat.AssimpPostProcessFlags);
             if (scene == null)
             {
                 Logger.Error(

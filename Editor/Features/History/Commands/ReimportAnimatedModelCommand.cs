@@ -12,9 +12,15 @@ public sealed class ReimportAnimatedModelCommand(IScene scene,Entity host,Model 
 {
     private readonly int _hostId=host.Id;
     private EntitySubtreeSnapshot? _before;
+    private EntitySubtreeSnapshot? _forward;
     public bool Execute()
     {
-        if(model.AnimationData is null || !scene.Context.Contains(_hostId))return false;
+        if(model.AnimationData is null || !scene.Context.Contains(_hostId) || !ReferenceEquals(scene.Context.GetById(_hostId),host))return false;
+        if(_forward is not null)
+        {
+            _forward.ValidateFreeIds(scene,scene.CollectSubtree(host).Select(e=>e.Id).ToHashSet());
+            scene.DestroyEntity(host); _forward.Restore(scene,true); return true;
+        }
         var current=scene.Context.GetById(_hostId); _before ??=EntitySubtreeSnapshot.CaptureForReimport(scene,current);
         // Preserve original component instances held by older commands. Only the forward
         // representation is edited; undo reinstates the untouched original objects.
@@ -37,7 +43,8 @@ public sealed class ReimportAnimatedModelCommand(IScene scene,Entity host,Model 
             ModelHierarchySpawner.ApplyLocalTransform(current,placement);
         }
         ModelHierarchySpawner.DestroyChildren(scene,current);
-        ModelHierarchySpawner.ConfigureAnimatedHost(current,model,path); return true;
+        ModelHierarchySpawner.ConfigureAnimatedHost(current,model,path);
+        _forward=EntitySubtreeSnapshot.CaptureForReimport(scene,current); return true;
     }
     public void Undo()
     {

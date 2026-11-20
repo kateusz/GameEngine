@@ -14,6 +14,20 @@ public class AnimatorComponentTests
     internal static Model Model() => new(Path.GetFullPath("assets/models/example.glb"), [], animationData: AnimationControllerTests.Model());
 
     [Fact]
+    public void NamedStateCommandBeforeLoadRetainsGraphAndOutgoingTransitions()
+    {
+        var component=new AnimatorComponent(); var graph=AnimationControllerTests.Graph();
+        graph.Transitions.Add(new(Guid.NewGuid(),AnimationControllerTests.B,AnimationControllerTests.C,
+            [new(AnimationControllerTests.Fire,Engine.Animation.Controllers.AnimationComparison.IsSet)],0));
+        component.TransitionToState("travel-custom",0);
+        var runtime=new AnimatorInstance(component,Model(),graph); runtime.Tick(0);
+        component.CurrentStateId.ShouldBe(AnimationControllerTests.B);
+        component.TransitionToState("missing",0); runtime.Tick(0);
+        component.CurrentStateId.ShouldBe(AnimationControllerTests.B); component.LastError.ShouldNotBeNullOrEmpty();
+        component.SetTrigger("fire-any"); runtime.Tick(0); component.CurrentStateId.ShouldBe(AnimationControllerTests.C);
+    }
+
+    [Fact]
     public void TwoInstancesOfSharedModelKeepSeparateTimes()
     {
         var model = Model();

@@ -20,15 +20,17 @@ public sealed class AnimationAssetSession : IDisposable
     private Action? _pending;
     private string? _modelPath;
     private string? _runtimeSignature;
+    private long? _observedGeneration;
     private string? _error;
-    private bool _disposed;
+    private bool _disposed, _suspended;
+    private readonly Func<string,Model?>? _currentModel;
     internal AnimationControllerDocument? Document => _panel.Document;
     internal AnimationPreviewSession? Preview { get; private set; }
     public long SessionGeneration { get; private set; }
     public bool HasUnsavedPrompt => _pending is not null;
 
-    public AnimationAssetSession(AnimationGraphPanel panel,EditorModelLoadService loader,AnimationPreviewRenderer renderer)
-        : this(panel,(path,callback)=>loader.Request(path,callback),PathBuilder.Resolve)
+    public AnimationAssetSession(AnimationGraphPanel panel,EditorModelLoadService loader,AnimationPreviewRenderer renderer,IModelFactory models)
+        : this(panel,(path,callback)=>loader.Request(path,callback),PathBuilder.Resolve,path=>models.IsCached(path)?models.Create(path):null)
     {
         _loader=loader; _renderer=renderer;
         _load=(path,callback)=>
@@ -37,9 +39,9 @@ public sealed class AnimationAssetSession : IDisposable
             loader.Request(path,callback,isCurrent:()=>generation==SessionGeneration && !_disposed);
         };
     }
-    internal AnimationAssetSession(AnimationGraphPanel panel,Action<string,Action<Model?>> load,Func<string,string> resolve)
+    internal AnimationAssetSession(AnimationGraphPanel panel,Action<string,Action<Model?>> load,Func<string,string> resolve,Func<string,Model?>? currentModel=null)
     {
-        _panel=panel; _load=load; _resolve=resolve; panel.DrawPreview=DrawPreview;
+        _panel=panel; _load=load; _resolve=resolve; _currentModel=currentModel; panel.DrawPreview=DrawPreview;
         panel.CloseRequested=()=>RequestClose(); panel.ReloadRequested=Reload;
     }
     public void Open(string path)
@@ -70,7 +72,7 @@ public sealed class AnimationAssetSession : IDisposable
     }
     private void OpenNow(AnimationControllerDocument document)
     {
-        ReleasePreview(); _panel.Open(document); LoadModel(false);
+        ReleasePreview(); _suspended=false; _panel.Open(document); LoadModel(false);
     }
     private bool Switch(Action action)
     {
@@ -87,18 +89,20 @@ public sealed class AnimationAssetSession : IDisposable
     public void ProjectClosing()
     {
         // Preserve an unsaved document for Save/Discard/Cancel on the next asset open, but retire its GPU session now.
-        ReleasePreview(); _panel.IsVisible=false;
+        _pending=null;
+        ReleasePreview(clearMetadata:false); _suspended=true; _panel.IsVisible=false;
+        _error="Projekt dokumentu został zamknięty. Zapis dotyczy oryginalnego pliku; otwarcie innego zasobu wymaga decyzji o zmianach.";
         if(Document?.IsDirty!=true)_panel.CloseDocument();
     }
-    private void ReleasePreview()
+    private void ReleasePreview(bool clearMetadata=true)
     {
         SessionGeneration++; Preview?.Dispose(); Preview=null; _renderer?.Release();
-        _modelPath=null; _runtimeSignature=null; _panel.SetModelData(null);
+        _modelPath=null; _runtimeSignature=null; _observedGeneration=null; if(clearMetadata)_panel.SetModelData(null);
     }
     public void Reload() => LoadModel(true);
     private void LoadModel(bool reload)
     {
-        if(Document is not { } document)return;
+        if(_suspended || Document is not { } document)return;
         var modelPath=document.Definition.ModelPath;
         ReleasePreview(); _modelPath=modelPath;
         if(string.IsNullOrWhiteSpace(modelPath))return;
@@ -120,7 +124,10 @@ public sealed class AnimationAssetSession : IDisposable
     private static string Signature(AnimationControllerDefinition definition) => JsonSerializer.Serialize(definition with { EditorLayout=[] });
     private void BuildPreview(Model model)
     {
-        Preview?.Dispose(); _renderer?.Release(); Preview=new();
+        Preview?.Dispose(); Preview=null; _renderer?.Release(); _observedGeneration=model.Generation;
+        if(model.AnimationData is null)
+        { _error="Model nie zawiera animacji szkieletowych. Wybierz inny model lub reimportuj zasób."; return; }
+        _error=null; Preview=new();
         var definition=Document!.Definition;
         var valid=AnimationControllerValidator.Validate(definition,model.AnimationData).Count==0;
         Preview.Open(model,valid ? definition : null);
@@ -130,7 +137,10 @@ public sealed class AnimationAssetSession : IDisposable
     public void Tick(TimeSpan dt,bool isPlay)
     {
         _panel.IsReadOnly=isPlay;
-        if(_disposed || !_panel.IsVisible)return;
+        if(_disposed || !_panel.IsVisible || _suspended)return;
+        if(_observedGeneration is { } observed && _modelPath is { } path && _currentModel?.Invoke(_resolve(path)) is { } current
+            && current.Generation!=observed)
+        { _panel.SetModelData(current.AnimationData); BuildPreview(current); }
         if(Document is { } document && _modelPath!=document.Definition.ModelPath)LoadModel(false);
         if(Preview?.Model is { } model && Document is { } d && _runtimeSignature!=Signature(d.Definition))BuildPreview(model);
         Preview?.Tick(dt);

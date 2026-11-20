@@ -40,7 +40,7 @@ public sealed class SceneAnimatorStore : IAnimationPoseSource
             if (ReferenceEquals(entry.Entity, entity) && ReferenceEquals(entry.Component, component)
                 && entry.Model.Generation == model.Generation && entry.ControllerPath == component.ControllerPath
                 && entry.StartClip == component.StartClipId && entry.Autoplay == component.Autoplay && entry.Loop == component.Loop) return entry.Instance;
-            entry.Instance.Detach(); _instances.Remove(entity.Id);
+            entry.Instance.Detach(ReferenceEquals(entry.Component,component)); _instances.Remove(entity.Id);
         }
         try
         {
@@ -60,6 +60,37 @@ public sealed class SceneAnimatorStore : IAnimationPoseSource
         {
             throw Error(component, e.Message);
         }
+    }
+
+    private sealed record FailureKey(Entity Entity,AnimatorComponent Component,long Generation,string? Controller,string? Clip,bool Autoplay,bool Loop,string? Resolved,long Modified,long Length,ModelRendererComponent? Renderer,int? MeshIndex,bool SuppressDraw);
+    private readonly Dictionary<int,FailureKey> _failures=[];
+    public bool TryGetOrCreate(Entity entity, Model model, out AnimatorInstance instance)
+    {
+        instance=null!;
+        var c=entity.GetComponent<AnimatorComponent>();
+        if(_context.Contains(entity.Id) && ReferenceEquals(_context.GetById(entity.Id),entity)
+            && _instances.TryGetValue(entity.Id,out var active) && ReferenceEquals(active.Entity,entity) && ReferenceEquals(active.Component,c)
+            && active.Model.Generation==model.Generation && active.ControllerPath==c.ControllerPath
+            && active.StartClip==c.StartClipId && active.Autoplay==c.Autoplay && active.Loop==c.Loop
+            && (!entity.TryGetComponent<ModelRendererComponent>(out var activeRenderer) || (activeRenderer.MeshIndex is null && !activeRenderer.SuppressDraw)))
+        { instance=active.Instance; return true; }
+        string? resolved=null; long modified=0,length=0;
+        try
+        {
+            if(!string.IsNullOrWhiteSpace(c.ControllerPath))
+            {
+                resolved=_resolve(c.ControllerPath); var info=new FileInfo(resolved);
+                if(info.Exists) { modified=info.LastWriteTimeUtc.Ticks; length=info.Length; }
+            }
+        }
+        catch(Exception e) when(e is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        { c.Status=AnimatorStatus.Error; c.LastError=e.Message; return false; }
+        entity.TryGetComponent<ModelRendererComponent>(out var renderer);
+        var key=new FailureKey(entity,c,model.Generation,c.ControllerPath,c.StartClipId,c.Autoplay,c.Loop,resolved,modified,length,renderer,renderer?.MeshIndex,renderer?.SuppressDraw??false);
+        if(_failures.TryGetValue(entity.Id,out var previous) && previous==key)return false;
+        try { instance=GetOrCreate(entity,model); _failures.Remove(entity.Id); return true; }
+        catch(Exception e) when(e is ArgumentException or IOException or UnauthorizedAccessException or InvalidOperationException)
+        { _failures[entity.Id]=key; c.Status=AnimatorStatus.Error; c.LastError=e.Message; return false; }
     }
 
     public bool TryGet(int entityId, out AnimatorInstance instance)
@@ -82,6 +113,9 @@ public sealed class SceneAnimatorStore : IAnimationPoseSource
 
     public void RemoveMissing(Context context)
     {
+        foreach(var (id,failure) in _failures.ToArray())
+            if(!context.Contains(id) || !ReferenceEquals(context.GetById(id),failure.Entity)
+                || !failure.Entity.TryGetComponent<AnimatorComponent>(out var c) || !ReferenceEquals(c,failure.Component))_failures.Remove(id);
         foreach (var (id, entry) in _instances.ToArray())
             if (!context.Contains(id) || !ReferenceEquals(context.GetById(id), entry.Entity)
                 || !entry.Entity.TryGetComponent<AnimatorComponent>(out var component) || !ReferenceEquals(component, entry.Component)
@@ -94,7 +128,7 @@ public sealed class SceneAnimatorStore : IAnimationPoseSource
     public void Clear()
     {
         foreach (var entry in _instances.Values) entry.Instance.Detach();
-        _instances.Clear();
+        _instances.Clear(); _failures.Clear();
     }
 
     private static ArgumentException Error(AnimatorComponent component, string message)
