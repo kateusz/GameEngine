@@ -11,6 +11,7 @@ using Engine.Project;
 using Engine.Renderer.Models;
 using Engine.Scene;
 using Serilog;
+using Silk.NET.Windowing;
 
 namespace Editor.Features.Application;
 
@@ -31,7 +32,8 @@ public class EditorLifecycle(
     ContentBrowserPanel contentBrowserPanel,
     IConsolePanel consolePanel,
     ViewportComponents viewport,
-    IModelFactory modelFactory)
+    IModelFactory modelFactory,
+    IWindow window)
 {
     private static readonly ILogger Logger = Log.ForContext<EditorLifecycle>();
 
@@ -43,6 +45,7 @@ public class EditorLifecycle(
     public void Attach()
     {
         Logger.Debug("EditorLifecycle Attach.");
+        window.VSync = editorPreferences.VSync;
 
         _projectClosingHandler = () =>
         {

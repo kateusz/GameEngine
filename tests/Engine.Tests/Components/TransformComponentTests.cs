@@ -9,6 +9,29 @@ public class TransformComponentTests
 {
     private readonly Faker _faker = new();
 
+    [Fact]
+    public void HierarchyWorld_UpdatesAfterLocalReadsParentMovementAndDirectWorldWrites()
+    {
+        var transform = new TransformComponent(new Vector3(1, 2, 3), new Vector3(0.1f, 0.2f, 0.3f), new Vector3(2, 3, 4));
+        var parent = Matrix4x4.CreateRotationY(0.7f) * Matrix4x4.CreateTranslation(5, 0, 0);
+        var first = transform.GetTransform() * parent;
+        transform.UpdateWorldTransform(parent).ShouldBe(first);
+        transform.UpdateWorldTransform(parent).ShouldBe(first);
+
+        transform.Translation = new Vector3(4, 5, 6);
+        transform.Rotation = new Vector3(0.3f, 0.2f, 0.1f);
+        transform.Scale = new Vector3(4, 3, 2);
+        // Reading the local cache before the hierarchy walk must not hide the edit.
+        var local = transform.GetTransform();
+        transform.UpdateWorldTransform(parent).ShouldBe(local * parent);
+        parent = Matrix4x4.CreateTranslation(-2, 7, 4);
+        transform.UpdateWorldTransform(parent).ShouldBe(local * parent);
+
+        transform.SetWorldTransform(Matrix4x4.CreateTranslation(99, 99, 99));
+        transform.UpdateWorldTransform(parent).ShouldBe(local * parent);
+        transform.GetWorldTransform().ShouldBe(local * parent);
+    }
+
     #region Constructor Tests
 
     [Fact]

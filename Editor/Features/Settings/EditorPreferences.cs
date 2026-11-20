@@ -23,6 +23,7 @@ public class EditorPreferences : IEditorPreferences
     // Debug Settings
     public bool ShowColliderBounds { get; set; }
     public bool ShowFPS { get; set; } = true;
+    public bool VSync { get; set; } = true;
     public bool Fxaa { get; set; } = true;
     public bool Bloom { get; set; } = true;
 

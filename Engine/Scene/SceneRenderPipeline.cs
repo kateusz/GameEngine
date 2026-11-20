@@ -27,6 +27,7 @@ public sealed class SceneRenderPipeline : IDisposable
     private readonly SceneRenderState _state = new();
     private readonly MeshPassRenderer _meshPass;
     private readonly ShadowRenderer _shadows;
+    private readonly bool _canMerge;
     private bool _disposed;
     private readonly HashSet<string> WarnedFailedSprites = new(StringComparer.OrdinalIgnoreCase);
     private readonly List<OrderedSprite> SpriteDrawList = new(256);
@@ -39,6 +40,7 @@ public sealed class SceneRenderPipeline : IDisposable
     {
         this.graphics2D = graphics2D; this.graphics3D = graphics3D; this.textureFactory = textureFactory;
         _builder = new(textureFactory, modelFactory);
+        _canMerge = vertexArrayFactory is not null && vertexBufferFactory is not null && indexBufferFactory is not null;
         _meshPass = new(graphics3D, _state.StaticMeshes, vertexArrayFactory, vertexBufferFactory, indexBufferFactory);
         _shadows = new(graphics3D, _meshPass, _state.PointShadows, frameBufferFactory);
     }
@@ -56,7 +58,7 @@ public sealed class SceneRenderPipeline : IDisposable
         try
         {
             var buildStart = Stopwatch.GetTimestamp();
-            var data = _builder.Build(context, view);
+            var data = _builder.Build(context, view, _canMerge ? _state.StaticMeshes : null);
             var prepareMs = Stopwatch.GetElapsedTime(buildStart).TotalMilliseconds;
             graphics3D.DrawSkybox(view.SkyViewProjection);
             RenderSpritesAndSubTextures(context, graphics2D, textureFactory, view);

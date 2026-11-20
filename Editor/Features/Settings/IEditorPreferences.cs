@@ -23,6 +23,9 @@ public interface IEditorPreferences : IDisposable
     /// </summary>
     bool ShowFPS { get; set; }
 
+    /// <summary>Synchronizes editor presentation with the display refresh rate.</summary>
+    bool VSync { get; set; }
+
     /// <summary>
     /// Gets or sets whether the viewport runs FXAA.
     /// </summary>

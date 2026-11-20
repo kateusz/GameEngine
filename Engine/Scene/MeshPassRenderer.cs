@@ -26,18 +26,17 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
         var stats = new MeshPassStats();
         var start = Stopwatch.GetTimestamp();
         var hasFrustum = Frustum.TryFromClip(cullMatrix, out var frustum);
-        var canMerge = vertexArrayFactory is not null && vertexBufferFactory is not null && indexBufferFactory is not null;
         var collectStart = Stopwatch.GetTimestamp();
         try
         {
-            foreach (var item in data.Objects)
+            foreach (ref readonly var item in CollectionsMarshal.AsSpan(data.Objects))
             {
                 stats.Renderers++;
                 if (!item.Visible) continue;
                 if (item.ZoneCulled) { stats.ZoneCulled++; continue; }
                 if (!item.Valid) { if (item.MissingMeshIndex) stats.MissingMeshIndex++; continue; }
                 var transform = item.World;
-                var mergeCandidate = canMerge && cache.TrackAndClassifyForMerge(item.EntityId, item.MovingBody, transform);
+                var mergeCandidate = item.MergeCandidate;
                 if (item.IsCube)
                 {
                     if (item.TextureFailed) continue;
@@ -56,10 +55,11 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
                     stats.CubeDraws++;
                     continue;
                 }
-                // One test for the whole model: a plant is ~187 submeshes, and culling them
-                // individually costs the same plane test 187 times per pass. Merge candidates
-                // are excluded — they must bake even when outside so the batch stays stable.
+                // A single surface is tested below with the same bounds. Only multi-surface
+                // objects benefit from the early whole-model rejection. Merge candidates
+                // must still be collected outside the frustum to keep their batches stable.
                 if (!mergeCandidate
+                    && item.SurfaceCount > 1
                     && item.WorldBounds is { } objectBounds
                     && ShouldSkipOpaqueDraw(hasFrustum, frustum, objectBounds,
                         shadowCasterMaxDistanceSq, shadowCasterViewPosition, skipCastersContainingLight, ref stats))
@@ -67,7 +67,7 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
 
                 for (var i = item.SurfaceStart; i < item.SurfaceStart + item.SurfaceCount; i++)
                 {
-                    var surface = data.Surfaces[i];
+                    ref var surface = ref CollectionsMarshal.AsSpan(data.Surfaces)[i];
                     var submesh = surface.Mesh;
                     if (mergeCandidate && submesh.LodCount <= 1 && submesh.BakeVertices is not null)
                     {
@@ -78,24 +78,29 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
                     }
 
                     // Cull first: LOD costs a world-bounds query per surface and per shadow pass.
-                    int level;
                     if (surface.WorldBounds is { } worldBounds)
                     {
-                        var distanceSq = lodView.Orthographic
-                            ? 1f
-                            : Aabb.ClosestPointDistanceSquared(lodView.ViewPosition, worldBounds);
                         if (ShouldSkipOpaqueDraw(hasFrustum, frustum, worldBounds,
                                 shadowCasterMaxDistanceSq, shadowCasterViewPosition, skipCastersContainingLight, ref stats)) continue;
-                        level = MeshLod.Select(submesh, transform, distanceSq, lodView, item.LodBias);
                     }
                     else
                     {
                         if (submesh.Bounds is { } bounds && ShouldSkipOpaqueDraw(hasFrustum, frustum, transform, bounds,
                                 shadowCasterMaxDistanceSq, shadowCasterViewPosition, skipCastersContainingLight, ref stats)) continue;
-                        level = MeshLod.Select(submesh, transform, lodView.ViewPosition, lodView, item.LodBias);
                     }
 
-                    QueueSubmesh(surface, transform, item.Tint, item.EntityId, submesh, level, ref stats);
+                    // Every pass uses this frame's camera for LOD. Resolve on the first
+                    // visible pass only; Build recreates surfaces every frame, including
+                    // after a camera move, model reload, or component edit.
+                    if (surface.LodLevel < 0)
+                    {
+                        var level = surface.WorldBounds is { } lodBounds
+                            ? MeshLod.Select(submesh, transform, lodView.Orthographic ? 1f
+                                : Aabb.ClosestPointDistanceSquared(lodView.ViewPosition, lodBounds), lodView, item.LodBias)
+                            : MeshLod.Select(submesh, transform, lodView.ViewPosition, lodView, item.LodBias);
+                        surface = surface with { LodLevel = level };
+                    }
+                    QueueSubmesh(surface, transform, item.Tint, item.EntityId, submesh, surface.LodLevel, ref stats);
                 }
             }
         }
@@ -184,7 +189,7 @@ internal sealed class MeshPassRenderer(IGraphics3D graphics3D, StaticMeshCache c
     }
 
     private void QueueSubmesh(
-        SurfaceDrawData surface,
+        in SurfaceDrawData surface,
         Matrix4x4 transform,
         Vector4 tint,
         int entityId,
