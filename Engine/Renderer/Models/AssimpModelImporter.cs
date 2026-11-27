@@ -1,5 +1,6 @@
 using System.Numerics;
 using System.Text;
+using Engine.Platform.OpenGL;
 using Engine.Renderer;
 using Engine.Renderer.Models.RuntimeMesh;
 using Serilog;
@@ -456,6 +457,35 @@ internal sealed class AssimpModelImporter : IDisposable
             alphaMode.Equals("MASK", StringComparison.OrdinalIgnoreCase) ||
             alphaMode.Equals("BLEND", StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>
+    /// FBX stores every material as fully opaque (measured: opacity=1 for all 132 Bistro materials),
+    /// yet its leaf, curtain and letter cards rely on the albedo's alpha channel for their shape.
+    /// </summary>
+    internal static class AlphaCutoutDetector
+    {
+        private static readonly Dictionary<string, bool> Cache = new(StringComparer.OrdinalIgnoreCase);
+
+        public static bool DiffuseHasTransparency(string directory, string? diffusePath)
+        {
+            if (string.IsNullOrEmpty(diffusePath))
+                return false;
+
+            var absolute = RuntimeMeshPaths.ResolveFromSourceDirectory(directory, diffusePath);
+            if (string.IsNullOrEmpty(absolute) || !System.IO.File.Exists(absolute))
+                return false;
+
+            lock (Cache)
+            {
+                if (Cache.TryGetValue(absolute, out var cached))
+                    return cached;
+
+                var transparent = TextureFileDecoder.HasTransparentTexels(absolute);
+                Cache[absolute] = transparent;
+                return transparent;
+            }
+        }
+    }
+
     internal static float ImportedFactor(bool found, float value, float missing)
     {
         if (!found || !float.IsFinite(value))
@@ -545,6 +575,15 @@ internal sealed class AssimpModelImporter : IDisposable
         var baseColor = ReadBaseColor(aiMaterial);
         var alphaMode = ReadMaterialString(aiMaterial, "$mat.gltf.alphaMode");
         var alphaCutout = UsesAlphaCutout(alphaMode);
+        if (!alphaCutout && AlphaCutoutDetector.DiffuseHasTransparency(directory, diffuseTexturePath))
+        {
+            // FBX has no alpha mode to read, so trust the albedo's own alpha channel instead.
+            alphaCutout = true;
+            Logger.Debug(
+                "Alpha cutout inferred from diffuse alpha for material {Material} ({Path})",
+                ReadMaterialString(aiMaterial, Assimp.MatkeyName), diffuseTexturePath);
+        }
+
         var alphaCutoff = string.Equals(alphaMode, "MASK", StringComparison.OrdinalIgnoreCase)
             ? ReadFactor(aiMaterial, "$mat.gltf.alphaCutoff", missing: 0.5f)
             : 0.5f;

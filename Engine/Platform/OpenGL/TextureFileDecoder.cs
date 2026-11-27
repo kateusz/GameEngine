@@ -1,4 +1,5 @@
 using Pfim;
+using Serilog;
 using StbImageSharp;
 using Buffer = System.Buffer;
 using InternalFormat = Silk.NET.OpenGL.InternalFormat;
@@ -8,6 +9,7 @@ namespace Engine.Platform.OpenGL;
 
 internal static class TextureFileDecoder
 {
+    private static readonly Serilog.ILogger Logger = Serilog.Log.ForContext(typeof(TextureFileDecoder));
     private static readonly Lock DecodeLock = new();
     private const int StbiFlipVerticallyEnabled = 1;
 
@@ -47,6 +49,50 @@ internal static class TextureFileDecoder
         InternalFormat InternalFormat,
         PixelFormat DataFormat);
 
+    // ponytail: FBX never flags leaf materials as transparent (opacity=1 on all 132 Bistro materials),
+    // so the only honest signal is the alpha channel itself. Measured over Bistro: 186 base colours are
+    // exactly 0% transparent and the 17 that matter (leaves, curtains, glass, letters) are >= 11%.
+    // Ceiling: a flat 5% cut can miss a texture that is mostly opaque with a thin cut-out border.
+    private const double TransparentFractionForCutout = 0.05;
+
+    public static bool HasTransparentTexels(string path)
+    {
+        try
+        {
+            // DXT1 and 24-bit rasters carry no alpha at all: skip the decode for solid surfaces.
+            if (path.EndsWith(".dds", StringComparison.OrdinalIgnoreCase) && IsDxt1Container(path))
+                return false;
+
+            var decoded = Decode(path, sRgb: false);
+            if (decoded.DataFormat is not (PixelFormat.Rgba or PixelFormat.Bgra)
+                || decoded.Data.Length != decoded.Width * decoded.Height * 4)
+                return false;
+
+            var pixels = decoded.Width * decoded.Height;
+            var transparent = 0;
+            for (var i = 0; i < pixels; i++)
+                if (decoded.Data[i * 4 + 3] < 128)
+                    transparent++;
+
+            return transparent > pixels * TransparentFractionForCutout;
+        }
+        catch (Exception ex)
+        {
+            Logger.Warning(ex, "Alpha probe failed for {Path}", path);
+            return false;
+        }
+    }
+
+    private static bool IsDxt1Container(string path)
+    {
+        using var stream = File.OpenRead(path);
+        Span<byte> header = stackalloc byte[128];
+        if (stream.Read(header) < 128)
+            return false;
+        return header[84] == (byte)'D' && header[85] == (byte)'X' && header[86] == (byte)'T'
+               && header[87] == (byte)'1';
+    }
+
     public static DecodedImage Decode(string path, bool sRgb)
     {
         if (!File.Exists(path))
@@ -60,8 +106,7 @@ internal static class TextureFileDecoder
     }
 
     private static DecodedImage DecodeStb(string path, bool sRgb)
-    {
-        StbImage.stbi_set_flip_vertically_on_load(StbiFlipVerticallyEnabled);
+    {        StbImage.stbi_set_flip_vertically_on_load(StbiFlipVerticallyEnabled);
 
         ImageResult image;
         using (var stream = File.OpenRead(path))
@@ -96,19 +141,18 @@ internal static class TextureFileDecoder
             throw new NotSupportedException(
                 $"Pfim reported BitsPerPixel=0 for '{pfimImage.Format}' in texture: {path}");
 
+        // Pfim keeps the whole decompressed mip chain in Data, so size the copy from the top mip level
+        // instead of assuming Data == one image (that assumption produced 5.33 bpp and a skewed texture).
         var tightStride = pfimImage.Width * bytesPerPixel;
-        byte[] data;
+        var byteCount = tightStride * pfimImage.Height;
+        if (pfimImage.Data.Length < byteCount)
+            throw new NotSupportedException(
+                $"Texture '{path}' decoded to {pfimImage.Data.Length} bytes, a {pfimImage.Width}x{pfimImage.Height} " +
+                $"{pfimImage.Format} top mip needs {byteCount}");
 
-        if (pfimImage.Stride != tightStride)
-        {
-            data = new byte[tightStride * pfimImage.Height];
-            for (var row = 0; row < pfimImage.Height; row++)
-                Buffer.BlockCopy(pfimImage.Data, row * pfimImage.Stride, data, row * tightStride, tightStride);
-        }
-        else
-        {
-            data = pfimImage.Data;
-        }
+        var data = new byte[byteCount];
+        for (var row = 0; row < pfimImage.Height; row++)
+            Buffer.BlockCopy(pfimImage.Data, row * pfimImage.Stride, data, row * tightStride, tightStride);
 
         FlipVertically(data, pfimImage.Height, tightStride);
         return new DecodedImage(data, pfimImage.Width, pfimImage.Height, internalFormat, dataFormat);
