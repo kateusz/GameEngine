@@ -1,0 +1,2214 @@
+{
+  "Scene": "main",
+  "BackgroundColor": [
+    0.08,
+    0.05,
+    0.05,
+    1
+  ],
+  "Dimension": "TwoD",
+  "Entities": [
+    {
+      "Id": 1,
+      "Name": "Camera",
+      "Components": [
+        {
+          "Translation": [
+            0,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "ProjectionType": "Orthographic",
+          "OrthographicSize": 6,
+          "OrthographicNear": -1,
+          "OrthographicFar": 1,
+          "PerspectiveFOV": 0.7853982,
+          "PerspectiveNear": 0.01,
+          "PerspectiveFar": 1000,
+          "AspectRatio": 1.7777778,
+          "Primary": true,
+          "FixedAspectRatio": false,
+          "Name": "CameraComponent"
+        }
+      ]
+    },
+    {
+      "Id": 2,
+      "Name": "Floor",
+      "Components": [
+        {
+          "Translation": [
+            0,
+            0,
+            -0.1
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            24.8,
+            16.8,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/floor.png",
+          "TilingFactor": 24,
+          "SortOrder": -2,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 3,
+      "Name": "Game",
+      "Components": [
+        {
+          "Phase": 0,
+          "CameraOrthoSize": 6,
+          "Name": "MarchGameComponent"
+        }
+      ]
+    },
+    {
+      "Id": 4,
+      "Name": "Player",
+      "Components": [
+        {
+          "Translation": [
+            -6,
+            -4,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/hero.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "BaseDamage": 2,
+          "Armor": 0,
+          "HasMoveTarget": false,
+          "MoveTarget": [
+            0,
+            0
+          ],
+          "AttackTargetId": 0,
+          "LootTargetId": 0,
+          "AttackCooldown": 0,
+          "InvulnTimer": 0,
+          "Slot0": 0,
+          "Slot1": 0,
+          "Slot2": 0,
+          "Slot3": 0,
+          "EquippedWeaponId": 0,
+          "EquippedArmorId": 0,
+          "SpawnX": -6,
+          "SpawnY": -4,
+          "MoveSpeed": 4.2,
+          "Name": "HeroComponent"
+        }
+      ]
+    },
+    {
+      "Id": 5,
+      "Name": "WallTop",
+      "Components": [
+        {
+          "Translation": [
+            0,
+            8.35,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            25.4,
+            0.7,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 25.4,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 6,
+      "Name": "WallBottom",
+      "Components": [
+        {
+          "Translation": [
+            0,
+            -8.35,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            25.4,
+            0.7,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 25.4,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 7,
+      "Name": "WallLeft",
+      "Components": [
+        {
+          "Translation": [
+            -12.35,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            16.0,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 16.0,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 8,
+      "Name": "WallRight",
+      "Components": [
+        {
+          "Translation": [
+            12.35,
+            0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            16.0,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 16.0,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 9,
+      "Name": "BlockA",
+      "Components": [
+        {
+          "Translation": [
+            3.2,
+            0.2,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.8,
+            3.6,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 3.6,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 10,
+      "Name": "BlockB",
+      "Components": [
+        {
+          "Translation": [
+            -3.4,
+            2.5,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            3.4,
+            0.8,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 3.4,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 11,
+      "Name": "BlockC",
+      "Components": [
+        {
+          "Translation": [
+            7.2,
+            -3.2,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.8,
+            2.8,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/wall.png",
+          "TilingFactor": 2.8,
+          "SortOrder": 0,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Static",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.5,
+            0.5
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 0,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        }
+      ]
+    },
+    {
+      "Id": 12,
+      "Name": "Enemy0",
+      "Components": [
+        {
+          "Translation": [
+            4.5,
+            3.2,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": 4.5,
+          "SpawnY": 3.2,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 13,
+      "Name": "Enemy1",
+      "Components": [
+        {
+          "Translation": [
+            -2.0,
+            4.6,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy_alt.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": -2.0,
+          "SpawnY": 4.6,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 14,
+      "Name": "Enemy2",
+      "Components": [
+        {
+          "Translation": [
+            7.5,
+            -1.5,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": 7.5,
+          "SpawnY": -1.5,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 15,
+      "Name": "Enemy3",
+      "Components": [
+        {
+          "Translation": [
+            -8.0,
+            1.0,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy_alt.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": -8.0,
+          "SpawnY": 1.0,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 16,
+      "Name": "Enemy4",
+      "Components": [
+        {
+          "Translation": [
+            1.5,
+            -5.5,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": 1.5,
+          "SpawnY": -5.5,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 17,
+      "Name": "Enemy5",
+      "Components": [
+        {
+          "Translation": [
+            -6.5,
+            -1.5,
+            0
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            1,
+            1,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/enemy_alt.png",
+          "TilingFactor": 1,
+          "SortOrder": 2,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "BodyType": "Dynamic",
+          "FixedRotation": true,
+          "GravityScale": 0,
+          "IsBullet": false,
+          "Velocity": [
+            0,
+            0
+          ],
+          "Name": "RigidBody2DComponent"
+        },
+        {
+          "Size": [
+            0.38,
+            0.38
+          ],
+          "Offset": [
+            0,
+            0
+          ],
+          "Density": 1,
+          "Friction": 0,
+          "Restitution": 0,
+          "RestitutionThreshold": 0.5,
+          "IsTrigger": false,
+          "Name": "BoxCollider2DComponent"
+        },
+        {
+          "Hp": 8,
+          "MaxHp": 8,
+          "Alive": true,
+          "AggroRadius": 5.5,
+          "Damage": 3,
+          "MoveSpeed": 2.6,
+          "AttackCooldown": 0,
+          "SpawnX": -6.5,
+          "SpawnY": -1.5,
+          "StartsAlive": true,
+          "Name": "EnemyComponent"
+        }
+      ]
+    },
+    {
+      "Id": 18,
+      "Name": "Loot0",
+      "Components": [
+        {
+          "Translation": [
+            -2.2,
+            -3.2,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": true,
+          "Kind": 0,
+          "Bonus": 4,
+          "SpawnX": -2.2,
+          "SpawnY": -3.2,
+          "StartsActive": true,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 19,
+      "Name": "Loot1",
+      "Components": [
+        {
+          "Translation": [
+            2.4,
+            -4.4,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/armor.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": true,
+          "Kind": 1,
+          "Bonus": 2,
+          "SpawnX": 2.4,
+          "SpawnY": -4.4,
+          "StartsActive": true,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 20,
+      "Name": "Loot2",
+      "Components": [
+        {
+          "Translation": [
+            5.6,
+            1.2,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/potion.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": true,
+          "Kind": 2,
+          "Bonus": 3,
+          "SpawnX": 5.6,
+          "SpawnY": 1.2,
+          "StartsActive": true,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 21,
+      "Name": "Loot3",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 0,
+          "Bonus": 4,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 22,
+      "Name": "Loot4",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/armor.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 1,
+          "Bonus": 2,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 23,
+      "Name": "Loot5",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/potion.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 2,
+          "Bonus": 3,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 24,
+      "Name": "Loot6",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 0,
+          "Bonus": 4,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 25,
+      "Name": "Loot7",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/potion.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 2,
+          "Bonus": 3,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 26,
+      "Name": "Loot8",
+      "Components": [
+        {
+          "Translation": [
+            1000,
+            1000,
+            0.05
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.7,
+            0.7,
+            1
+          ],
+          "Visible": false,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/armor.png",
+          "TilingFactor": 1,
+          "SortOrder": 1,
+          "Name": "SpriteRendererComponent"
+        },
+        {
+          "Active": false,
+          "Kind": 1,
+          "Bonus": 2,
+          "SpawnX": 0,
+          "SpawnY": 0,
+          "StartsActive": false,
+          "Name": "LootComponent"
+        }
+      ]
+    },
+    {
+      "Id": 27,
+      "Name": "Heart0",
+      "Components": [
+        {
+          "Translation": [
+            -9.5,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 28,
+      "Name": "Heart1",
+      "Components": [
+        {
+          "Translation": [
+            -9.08,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 29,
+      "Name": "Heart2",
+      "Components": [
+        {
+          "Translation": [
+            -8.66,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 30,
+      "Name": "Heart3",
+      "Components": [
+        {
+          "Translation": [
+            -8.24,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 31,
+      "Name": "Heart4",
+      "Components": [
+        {
+          "Translation": [
+            -7.82,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 32,
+      "Name": "Heart5",
+      "Components": [
+        {
+          "Translation": [
+            -7.4,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 33,
+      "Name": "Heart6",
+      "Components": [
+        {
+          "Translation": [
+            -6.98,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 34,
+      "Name": "Heart7",
+      "Components": [
+        {
+          "Translation": [
+            -6.5600000000000005,
+            5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/heart.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 35,
+      "Name": "Slot0",
+      "Components": [
+        {
+          "Translation": [
+            -1.15,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.55,
+            0.55,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/slot.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 36,
+      "Name": "SlotIcon0",
+      "Components": [
+        {
+          "Translation": [
+            -1.15,
+            -5.5,
+            0.45
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 37,
+      "Name": "Slot1",
+      "Components": [
+        {
+          "Translation": [
+            -0.44999999999999996,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.55,
+            0.55,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/slot.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 38,
+      "Name": "SlotIcon1",
+      "Components": [
+        {
+          "Translation": [
+            -0.44999999999999996,
+            -5.5,
+            0.45
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 39,
+      "Name": "Slot2",
+      "Components": [
+        {
+          "Translation": [
+            0.25,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.55,
+            0.55,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/slot.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 40,
+      "Name": "SlotIcon2",
+      "Components": [
+        {
+          "Translation": [
+            0.25,
+            -5.5,
+            0.45
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 41,
+      "Name": "Slot3",
+      "Components": [
+        {
+          "Translation": [
+            0.9499999999999997,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.55,
+            0.55,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            1
+          ],
+          "TexturePath": "textures/slot.png",
+          "TilingFactor": 1,
+          "SortOrder": 10,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 42,
+      "Name": "SlotIcon3",
+      "Components": [
+        {
+          "Translation": [
+            0.9499999999999997,
+            -5.5,
+            0.45
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.38,
+            0.38,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 43,
+      "Name": "EquipWeapon",
+      "Components": [
+        {
+          "Translation": [
+            8.6,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.5,
+            0.5,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/sword.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 44,
+      "Name": "EquipArmor",
+      "Components": [
+        {
+          "Translation": [
+            9.2,
+            -5.5,
+            0.4
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            0.5,
+            0.5,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/armor.png",
+          "TilingFactor": 1,
+          "SortOrder": 11,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    },
+    {
+      "Id": 45,
+      "Name": "FallenBanner",
+      "Components": [
+        {
+          "Translation": [
+            0,
+            0,
+            0.5
+          ],
+          "Rotation": [
+            0,
+            0,
+            0
+          ],
+          "Scale": [
+            4.2,
+            1.3,
+            1
+          ],
+          "Visible": true,
+          "Name": "TransformComponent"
+        },
+        {
+          "Color": [
+            1,
+            1,
+            1,
+            0
+          ],
+          "TexturePath": "textures/fallen.png",
+          "TilingFactor": 1,
+          "SortOrder": 12,
+          "Name": "SpriteRendererComponent"
+        }
+      ]
+    }
+  ]
+}
