@@ -1,47 +1,47 @@
-# 03. Usuń nieużywany TreeDrawer
+# 03. Delete unused TreeDrawer
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/UI/Drawers/TreeDrawer.cs`
-- **Szacowany cut:** 140 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Drawers/TreeDrawer.cs`
+- **Estimated cut:** 140 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`Editor/UI/Drawers/TreeDrawer.cs` nie ma żadnego callera w kodzie C#. Jedyne wzmianki są w skillach `.claude/skills/editor-ui-*`. Hierarchia sceny rysuje drzewo własnym kodem w `SceneHierarchyPanel`, nie przez `TreeDrawer`.
+`Editor/UI/Drawers/TreeDrawer.cs` has no C# callers. The only mentions are in `.claude/skills/editor-ui-*`. The scene hierarchy draws its tree in `SceneHierarchyPanel`, not through `TreeDrawer`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `TreeDrawer`. Replacement: nic; istniejące panele już rysują drzewa bez niego.
+`delete:` unused `TreeDrawer`. Replacement: nothing; existing panels already draw trees without it.
 
-## Cel
-Usuń martwy drawer. Nie migruj `SceneHierarchyPanel` na `TreeDrawer`.
+## Goal
+Delete the dead drawer. Do not migrate `SceneHierarchyPanel` onto `TreeDrawer`.
 
-## Zakres
-1. Grep `TreeDrawer` w całym repo.
-2. Potwierdź zero callerów w `*.cs`.
-3. Usuń `Editor/UI/Drawers/TreeDrawer.cs`.
-4. Jeśli skill/docs w `.claude/skills/` wymagają `TreeDrawer` jako checklisty, popraw tylko te checklisty, które po usunięciu pliku są fałszywe. Nie przebudowuj systemu drawerów.
+## Scope
+1. Grep `TreeDrawer` across the repo.
+2. Confirm zero callers in `*.cs`.
+3. Delete `Editor/UI/Drawers/TreeDrawer.cs`.
+4. If skills/docs in `.claude/skills/` require `TreeDrawer` in a checklist, fix only the checklists that become false after the file is gone. Do not rebuild the drawer system.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep `TreeDrawer` w `*.cs` = 0 trafień
+- grep `TreeDrawer` in `*.cs` = 0 hits
 
-## Gotowe gdy
-Plik nie istnieje, Editor się buduje, hierarchia sceny nie była ruszana.
+## Done when
+The file is gone, Editor builds, and the scene hierarchy was not changed.
 ```
 

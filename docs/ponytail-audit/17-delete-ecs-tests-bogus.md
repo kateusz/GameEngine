@@ -1,45 +1,45 @@
-# 17. Usuń nieużywany Bogus z ECS.Tests
+# 17. Delete unused Bogus from ECS.Tests
 
 - **Tag:** `delete`
-- **Ścieżki:** `tests/ECS.Tests/ECS.Tests.csproj`
-- **Szacowany cut:** zbędny PackageReference (Bogus zostaje w Engine.Tests)
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `tests/ECS.Tests/ECS.Tests.csproj`
+- **Estimated cut:** redundant PackageReference (Bogus stays on Engine.Tests)
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`tests/ECS.Tests/ECS.Tests.csproj` referencjonuje Bogus, ale żaden test w `tests/ECS.Tests` nie używa `Bogus` ani `Faker`. Engine.Tests używa Bogus w kilku plikach — tam zostaje.
+`tests/ECS.Tests/ECS.Tests.csproj` references Bogus, but no test under `tests/ECS.Tests` uses `Bogus` or `Faker`. Engine.Tests uses Bogus in several files; leave it there.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `Bogus` w ECS.Tests. Replacement: nic.
+`delete:` unused `Bogus` on ECS.Tests. Replacement: nothing.
 
-## Cel
-Usuń martwy pakiet z ECS.Tests.
+## Goal
+Remove the dead package from ECS.Tests.
 
-## Zakres
-1. Grep `Bogus` / `Faker` w `tests/ECS.Tests`.
-2. Usuń PackageReference z `tests/ECS.Tests/ECS.Tests.csproj`.
-3. Nie ruszaj `tests/Engine.Tests`.
+## Scope
+1. Grep `Bogus` / `Faker` in `tests/ECS.Tests`.
+2. Remove the PackageReference from `tests/ECS.Tests/ECS.Tests.csproj`.
+3. Do not change `tests/Engine.Tests`.
 
-## Weryfikacja
+## Verification
 - `dotnet test tests/ECS.Tests/ECS.Tests.csproj`
 
-## Gotowe gdy
-ECS.Tests przechodzą bez Bogus.
+## Done when
+ECS.Tests pass without Bogus.
 ```
 

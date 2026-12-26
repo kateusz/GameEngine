@@ -1,52 +1,52 @@
-# 11. Usuń proxy AudioPlaybackService
+# 11. Remove the AudioPlaybackService proxy
 
 - **Tag:** `shrink`
-- **Ścieżki:** `Engine/Audio/AudioPlaybackService.cs`, `SceneSystemsFactory`, `AudioSystem`, DI, docs
-- **Szacowany cut:** ~40–52 linie
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Audio/AudioPlaybackService.cs`, `SceneSystemsFactory`, `AudioSystem`, DI, docs
+- **Estimated cut:** ~40–52 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Skrypty i inspector dostają `IAudioPlayback`. Produkcyjna implementacja odtwarzania to `AudioSystem`. `AudioPlaybackService` jest singletonem-proxy: `Bind` przy starcie systemów sceny, `Unbind` przy shutdown, a gdy nic nie jest zbindowane loguje warning i nic nie robi.
+Scripts and the inspector receive `IAudioPlayback`. The production playback implementation is `AudioSystem`. `AudioPlaybackService` is a singleton proxy: `Bind` when scene systems start, `Unbind` on shutdown, and when nothing is bound it logs a warning and does nothing.
 
-To działa, ale dubluje `IAudioPlayback`. Da się wystawić aktualny `AudioSystem` ze sceny albo cienki resolver bez drugiej pełnej implementacji Play/Pause/Stop.
+This works, but it duplicates `IAudioPlayback`. The current `AudioSystem` can be exposed from the scene, or a narrow resolver can replace the second full Play/Pause/Stop implementation.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`shrink:` `AudioPlaybackService` tylko forwarduje do `AudioSystem`. Replacement: `IAudioPlayback` ze sceny / wąski resolver bez drugiej kopii Play/Pause/Stop.
+`shrink:` `AudioPlaybackService` only forwards to `AudioSystem`. Replacement: `IAudioPlayback` from the scene / a narrow resolver without a second Play/Pause/Stop copy.
 
-## Cel
-Jedna implementacja Play/Pause/Stop. Skrypt `ArenaSystem` i `AudioSourceComponentEditor` nadal mogą wołać Play/Pause/Stop. Gdy nie ma aktywnej sceny, zachowaj bezpieczny no-op (dziś: warning).
+## Goal
+One Play/Pause/Stop implementation. `ArenaSystem` and `AudioSourceComponentEditor` must still be able to call Play/Pause/Stop. When there is no active scene, keep a safe no-op (today: a warning).
 
-## Zakres
-1. Przeczytaj `AudioPlaybackService`, `AudioSystem`, `SceneSystemsFactory`, `EngineIoCContainer`, `AudioSourceComponentEditor`, `games/ArenaShooter/assets/scripts/ArenaSystem.cs`.
-2. Zostaw publiczny kontrakt `Audio.IAudioPlayback`.
-3. Usuń drugą implementację Play/Pause/Stop, jeśli da się zarejestrować aktualny system sceny.
-4. Uważaj na lifetime: `AudioSystem` żyje ze sceną, a `IAudioPlayback` jest wstrzykiwany do singletonów edytora i skryptów. Resolver musi widzieć bieżącą scenę (`ISceneContext` albo równoważne). Nie trzymaj disposed systemu.
-5. Zaktualizuj `SceneSystemsFactoryTests`, `docs/architecture/audio-system.md`, `docs/architecture/dependency-injection.md`.
-6. Nie zmieniaj OpenAL, efektów ani `IAudio`.
+## Scope
+1. Read `AudioPlaybackService`, `AudioSystem`, `SceneSystemsFactory`, `EngineIoCContainer`, `AudioSourceComponentEditor`, and `games/ArenaShooter/assets/scripts/ArenaSystem.cs`.
+2. Keep the public `Audio.IAudioPlayback` contract.
+3. Remove the second Play/Pause/Stop implementation if the current scene system can be registered instead.
+4. Watch lifetime: `AudioSystem` lives with the scene, while `IAudioPlayback` is injected into editor singletons and scripts. The resolver must see the current scene (`ISceneContext` or equivalent). Do not hold a disposed system.
+5. Update `SceneSystemsFactoryTests`, `docs/architecture/audio-system.md`, and `docs/architecture/dependency-injection.md`.
+6. Do not change OpenAL, effects, or `IAudio`.
 
-## Weryfikacja
+## Verification
 - `dotnet test tests/Engine.Tests/Engine.Tests.csproj`
 - `dotnet build Editor/Editor.csproj`
-- Play/Pause/Stop w inspectorze nadal się kompiluje
+- inspector Play/Pause/Stop still compiles
 
-## Gotowe gdy
-`IAudioPlayback` nie wymaga osobnej klasy forwardującej trzy metody, a bind/unbind nie jest potrzebny albo został zastąpiony odczytem aktywnej sceny.
+## Done when
+`IAudioPlayback` no longer needs a class that forwards three methods, and bind/unbind is gone or replaced by reading the active scene.
 ```
 

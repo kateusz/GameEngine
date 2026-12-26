@@ -1,48 +1,48 @@
-# 13. Usuń nieużywane pakiety Silk.NET OpenAL Extensions
+# 13. Delete unused Silk.NET OpenAL Extensions packages
 
 - **Tag:** `delete`
-- **Ścieżki:** `Engine/Engine.csproj`
-- **Szacowany cut:** 2 dependencies
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Engine.csproj`
+- **Estimated cut:** 2 dependencies
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`Silk.NET.OpenAL.Extensions.EXT` i `Silk.NET.OpenAL.Extensions.Soft` są tylko w csproj. Kod EFX w `Engine/Platform/OpenAL/` bierze wskaźniki przez `al.GetProcAddress("alGenEffects")` i pokrewne. Zostaje `Silk.NET.OpenAL`.
+`Silk.NET.OpenAL.Extensions.EXT` and `Silk.NET.OpenAL.Extensions.Soft` appear only in the csproj. EFX code in `Engine/Platform/OpenAL/` loads pointers through `al.GetProcAddress("alGenEffects")` and related names. Keep `Silk.NET.OpenAL`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywane `Silk.NET.OpenAL.Extensions.EXT` i `.Soft`. Replacement: istniejący `Silk.NET.OpenAL` + `GetProcAddress`.
+`delete:` unused `Silk.NET.OpenAL.Extensions.EXT` and `.Soft`. Replacement: existing `Silk.NET.OpenAL` + `GetProcAddress`.
 
-## Cel
-Usuń dwa martwe pakiety. Efekty audio (reverb/echo/low-pass) mają działać jak dziś.
+## Goal
+Remove the two dead packages. Audio effects (reverb/echo/low-pass) must keep working as today.
 
-## Zakres
+## Scope
 1. Grep `Silk.NET.OpenAL.Extensions`, `OpenAL.Extensions`.
-2. Usuń oba `PackageReference` z `Engine/Engine.csproj`.
-3. Nie przepisuj EFX na bindingi z tych pakietów.
-4. Zostaw `Silk.NET.OpenAL` i `OpenAL.Soft`.
+2. Remove both `PackageReference` entries from `Engine/Engine.csproj`.
+3. Do not rewrite EFX onto bindings from those packages.
+4. Keep `Silk.NET.OpenAL` and `OpenAL.Soft`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Engine/Engine.csproj`
-- grep pakietów w `*.csproj` = 0
-- jeśli są testy audio: `dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter Audio`
+- grep of the packages in `*.csproj` = 0
+- if audio tests exist: `dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter Audio`
 
-## Gotowe gdy
-Engine buduje się bez pakietów Extensions, a kod OpenAL nie był przepisywany.
+## Done when
+Engine builds without the Extensions packages, and OpenAL code was not rewritten.
 ```
 

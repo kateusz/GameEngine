@@ -1,51 +1,51 @@
-# 10. Usuń konfigurację backendu fizyki przy jednym Box2D
+# 10. Remove physics backend config for the single Box2D backend
 
 - **Tag:** `yagni`
-- **Ścieżki:** `Engine/Physics/IPhysicsBackendConfig.cs`, `PhysicsBackendConfig.cs`, `PhysicsBackendType.cs`, `PhysicsWorldFactory.cs`, DI, testy, docs
-- **Szacowany cut:** ~40–55 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Physics/IPhysicsBackendConfig.cs`, `PhysicsBackendConfig.cs`, `PhysicsBackendType.cs`, `PhysicsWorldFactory.cs`, DI, tests, docs
+- **Estimated cut:** ~40–55 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Jest tylko Box2D. `PhysicsBackendType.None` nie jest używane. `PhysicsWorldFactory` to jeden `if`. DI zawsze rejestruje `PhysicsBackendType.Box2D`.
+There is only Box2D. `PhysicsBackendType.None` is unused. `PhysicsWorldFactory` is one `if`. DI always registers `PhysicsBackendType.Box2D`.
 
-`IPhysicsWorldFactory` jest seamem testowym: `SceneSystemsFactoryTests` podstawia fabrykę. Najmniejszy uczciwy cut: usuń config/enum, zostaw fabrykę która zawsze tworzy `Box2DPhysicsWorld2D`. Jeszcze mniejszy produkcyjnie, ale wymaga poprawki testu: `SceneSystemsFactory` dostaje fabrykę bez configu.
+`IPhysicsWorldFactory` is a test seam: `SceneSystemsFactoryTests` substitutes the factory. Smallest honest cut: delete the config/enum, keep a factory that always creates `Box2DPhysicsWorld2D`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`yagni:` config/enum/factory pod jeden backend fizyki. Replacement: zawsze `Box2DPhysicsWorld2D`.
+`yagni:` config/enum/factory for one physics backend. Replacement: always `Box2DPhysicsWorld2D`.
 
-## Cel
-Usuń wybór backendu, którego nie ma. Fizyka 2D, kontakty i debug draw bez zmian.
+## Goal
+Remove backend selection that does not exist. 2D physics, contacts, and debug draw stay the same.
 
-## Zakres
-1. Przeczytaj `Engine/Physics/*Backend*`, `PhysicsWorldFactory.cs`, `IPhysicsWorldFactory.cs`, `SceneSystemsFactory.cs`, `EngineIoCContainer.cs`.
-2. Usuń `IPhysicsBackendConfig`, `PhysicsBackendConfig`, `PhysicsBackendType`.
-3. `PhysicsWorldFactory` może zostać jako cienka fabryka `Create(gravity) => new Box2DPhysicsWorld2D(gravity)`, żeby test `SceneSystemsFactoryTests` dalej mógł podstawić `IPhysicsWorldFactory`.
-4. Zaktualizuj `tests/Engine.Tests/Physics/Box2DPhysicsWorld2DTests.cs` (`PhysicsWorldFactory_Box2DBackend_CreatesWorld`).
-5. Zaktualizuj `docs/architecture/physics-system.md` i `docs/architecture/dependency-injection.md`.
-6. Nie ruszaj `IPhysicsWorld2D`, Box2D platform code, ani `IPhysicsQueries` dla skryptów.
+## Scope
+1. Read `Engine/Physics/*Backend*`, `PhysicsWorldFactory.cs`, `IPhysicsWorldFactory.cs`, `SceneSystemsFactory.cs`, `EngineIoCContainer.cs`.
+2. Delete `IPhysicsBackendConfig`, `PhysicsBackendConfig`, and `PhysicsBackendType`.
+3. `PhysicsWorldFactory` may stay as a thin factory `Create(gravity) => new Box2DPhysicsWorld2D(gravity)`, so `SceneSystemsFactoryTests` can still substitute `IPhysicsWorldFactory`.
+4. Update `tests/Engine.Tests/Physics/Box2DPhysicsWorld2DTests.cs` (`PhysicsWorldFactory_Box2DBackend_CreatesWorld`).
+5. Update `docs/architecture/physics-system.md` and `docs/architecture/dependency-injection.md`.
+6. Do not change `IPhysicsWorld2D`, Box2D platform code, or `IPhysicsQueries` for scripts.
 
-## Weryfikacja
+## Verification
 - `dotnet test tests/Engine.Tests/Engine.Tests.csproj`
-- grep: brak `IPhysicsBackendConfig`, `PhysicsBackendType`, `PhysicsBackendConfig`
+- grep: no `IPhysicsBackendConfig`, `PhysicsBackendType`, `PhysicsBackendConfig`
 
-## Gotowe gdy
-Świat 2D nadal powstaje na Box2D, a warstwa wyboru backendu zniknęła.
+## Done when
+The 2D world is still created with Box2D, and the backend-selection layer is gone.
 ```
 

@@ -1,51 +1,51 @@
-# 25. Usuń martwy Compile Remove OpenTK
+# 25. Delete the dead OpenTK Compile Remove
 
 - **Tag:** `delete`
-- **Ścieżki:** `Engine/Engine.csproj`
-- **Szacowany cut:** 1–3 linie MSBuild
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Engine.csproj`
+- **Estimated cut:** 1–3 MSBuild lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`Engine/Engine.csproj` ma:
+`Engine/Engine.csproj` contains:
 
 ```xml
 <Compile Remove="Platform\OpenTK\Audio\OpenTKAudioClip.cs" />
 ```
 
-Katalog `Engine/Platform/OpenTK/` nie istnieje. To leftover po starym backendzie.
+`Engine/Platform/OpenTK/` does not exist. This is leftover from an old backend.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` martwy `Compile Remove` OpenTK. Replacement: nic.
+`delete:` dead OpenTK `Compile Remove`. Replacement: nothing.
 
-## Cel
-Usuń martwy wpis MSBuild.
+## Goal
+Remove the dead MSBuild entry.
 
-## Zakres
-1. Potwierdź, że `Engine/Platform/OpenTK` nie istnieje.
-2. Usuń cały `ItemGroup` z tym `Compile Remove`, jeśli nic innego w nim nie ma.
-3. Grep `OpenTK` i posprzątaj inne martwe wzmianki w csproj, jeśli są.
+## Scope
+1. Confirm that `Engine/Platform/OpenTK` does not exist.
+2. Delete the whole `ItemGroup` that contains this `Compile Remove` if nothing else is in it.
+3. Grep `OpenTK` and clean other dead csproj mentions if any exist.
 
-## Weryfikacja
+## Verification
 - `dotnet build Engine/Engine.csproj`
 
-## Gotowe gdy
-Csproj nie wyklucza nieistniejącego pliku OpenTK.
+## Done when
+The csproj no longer excludes a missing OpenTK file.
 ```
 

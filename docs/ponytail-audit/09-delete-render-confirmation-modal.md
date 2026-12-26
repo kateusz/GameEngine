@@ -1,47 +1,47 @@
-# 09. Usuń nieużywany RenderConfirmationModal
+# 09. Delete unused RenderConfirmationModal
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/UI/Drawers/ModalDrawer.cs`
-- **Szacowany cut:** ~42 linie
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Drawers/ModalDrawer.cs`
+- **Estimated cut:** ~42 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`ModalDrawer.RenderConfirmationModal` nie ma callerów. Potwierdzenia w edytorze idą przez `BeginCenteredModal` (np. `UnsavedSceneGuard`, zamykanie sceny) albo `RenderMessageBox`. Metoda dodatkowo ignoruje `cancelLabel` (`_ = cancelLabel`).
+`ModalDrawer.RenderConfirmationModal` has no callers. Editor confirmations go through `BeginCenteredModal` (for example `UnsavedSceneGuard` and scene close) or `RenderMessageBox`. The method also ignores `cancelLabel` (`_ = cancelLabel`).
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `ModalDrawer.RenderConfirmationModal`. Replacement: istniejące `BeginCenteredModal` / `RenderMessageBox`.
+`delete:` unused `ModalDrawer.RenderConfirmationModal`. Replacement: existing `BeginCenteredModal` / `RenderMessageBox`.
 
-## Cel
-Usuń martwą metodę. Nie przerabiaj istniejących dialogów potwierdzenia.
+## Goal
+Delete the dead method. Do not rewrite existing confirmation dialogs.
 
-## Zakres
-1. Grep `RenderConfirmationModal` w całym repo.
-2. Potwierdź brak callerów w `*.cs`.
-3. Usuń metodę z `ModalDrawer.cs`.
-4. Zostaw `RenderInputModal`, `RenderMessageBox`, `RenderListSelectionModal`, `BeginCenteredModal`.
+## Scope
+1. Grep `RenderConfirmationModal` across the repo.
+2. Confirm no callers in `*.cs`.
+3. Delete the method from `ModalDrawer.cs`.
+4. Keep `RenderInputModal`, `RenderMessageBox`, `RenderListSelectionModal`, and `BeginCenteredModal`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep `RenderConfirmationModal` w `*.cs` = 0
+- grep `RenderConfirmationModal` in `*.cs` = 0
 
-## Gotowe gdy
-Metoda zniknęła, a używane modale kompilują się bez zmian.
+## Done when
+The method is gone, and the modals that are in use still compile unchanged.
 ```
 

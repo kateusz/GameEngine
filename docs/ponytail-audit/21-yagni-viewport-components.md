@@ -1,48 +1,48 @@
-# 21. Usuń property bag ViewportComponents
+# 21. Remove the ViewportComponents property bag
 
 - **Tag:** `yagni`
-- **Ścieżki:** `Editor/ViewportComponents.cs`, callery, `EditorIoCContainer.cs`
-- **Szacowany cut:** ~16 linii + rejestracja
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/ViewportComponents.cs`, callers, `EditorIoCContainer.cs`
+- **Estimated cut:** ~16 lines + registration
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`ViewportComponents` to worek na cztery singletony: `SceneToolbar`, `ViewportToolManager`, `ViewportRuler`, `ViewportGrid`. Wstrzykują go `EditorShortcutRegistrar`, `EditorDockspace`, `EditorLifecycle`, `EditorMenuBar`, `EditorViewport`. Każdy caller używa części pól. To nie dodaje zachowania.
+`ViewportComponents` is a bag of four singletons: `SceneToolbar`, `ViewportToolManager`, `ViewportRuler`, `ViewportGrid`. It is injected into `EditorShortcutRegistrar`, `EditorDockspace`, `EditorLifecycle`, `EditorMenuBar`, and `EditorViewport`. Each caller uses a subset of the fields. The bag adds no behavior.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`yagni:` `ViewportComponents`. Replacement: wstrzyknij konkretne typy, których caller używa.
+`yagni:` `ViewportComponents`. Replacement: inject the concrete types each caller uses.
 
-## Cel
-Usuń zbędny bag. Toolbar, grid, ruler i tool manager działają jak dziś.
+## Goal
+Remove the unnecessary bag. Toolbar, grid, ruler, and tool manager keep working as today.
 
-## Zakres
-1. Dla każdego callera sprawdź, których pól używa.
-2. Wstrzyknij tylko te typy.
-3. Usuń `Editor/ViewportComponents.cs` i `Register<ViewportComponents>`.
-4. Nie zmieniaj logiki skrótów, menu ani viewportu poza listą zależności konstruktora.
+## Scope
+1. For each caller, check which fields it uses.
+2. Inject only those types.
+3. Delete `Editor/ViewportComponents.cs` and `Register<ViewportComponents>`.
+4. Do not change shortcut, menu, or viewport logic beyond constructor dependencies.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
 - `dotnet test tests/Editor.Tests/Editor.Tests.csproj`
 - grep `ViewportComponents` = 0
 
-## Gotowe gdy
-Editor DI rozwiązuje panele bez `ViewportComponents`.
+## Done when
+Editor DI resolves the panels without `ViewportComponents`.
 ```
 

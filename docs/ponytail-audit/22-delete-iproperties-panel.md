@@ -1,46 +1,46 @@
-# 22. Usuń nieużywany IPropertiesPanel
+# 22. Delete unused IPropertiesPanel
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/Panels/IPropertiesPanel.cs`, `Editor/Panels/PropertiesPanel.cs`
-- **Szacowany cut:** ~6–8 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/Panels/IPropertiesPanel.cs`, `Editor/Panels/PropertiesPanel.cs`
+- **Estimated cut:** ~6–8 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`IPropertiesPanel` ma jedną metodę `Draw()`. Implementuje go tylko `PropertiesPanel`, który i tak implementuje `IEditorPanel`. Nikt nie wstrzykuje `IPropertiesPanel`. DI rejestruje `PropertiesPanel` przez `RegisterMany`.
+`IPropertiesPanel` has one method, `Draw()`. Only `PropertiesPanel` implements it, and that class already implements `IEditorPanel`. Nobody injects `IPropertiesPanel`. DI registers `PropertiesPanel` through `RegisterMany`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `IPropertiesPanel`. Replacement: samo `IEditorPanel`.
+`delete:` unused `IPropertiesPanel`. Replacement: `IEditorPanel` only.
 
-## Cel
-Usuń martwy interfejs. Panel Properties bez zmian.
+## Goal
+Delete the dead interface. The Properties panel stays the same.
 
-## Zakres
+## Scope
 1. Grep `IPropertiesPanel`.
-2. Usuń plik interfejsu i implementację z deklaracji `PropertiesPanel`.
-3. Zostaw `IEditorPanel`.
+2. Delete the interface file and remove it from the `PropertiesPanel` declaration.
+3. Keep `IEditorPanel`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
 - grep `IPropertiesPanel` = 0
 
-## Gotowe gdy
-`PropertiesPanel` implementuje tylko potrzebne interfejsy, Editor się buduje.
+## Done when
+`PropertiesPanel` implements only the interfaces it needs, and Editor builds.
 ```
 

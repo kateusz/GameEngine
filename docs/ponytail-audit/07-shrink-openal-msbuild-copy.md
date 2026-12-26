@@ -1,54 +1,54 @@
-# 07. Scal zduplikowane targety kopiowania OpenAL
+# 07. Deduplicate OpenAL copy targets
 
 - **Tag:** `shrink`
-- **Ścieżki:** `Engine/Engine.csproj`, `Editor/Editor.csproj`, `Runtime/Runtime.csproj`, `Sandbox/Sandbox.csproj`, `Benchmark/Benchmark.csproj`
-- **Szacowany cut:** ~75–130 linii MSBuild
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Engine.csproj`, `Editor/Editor.csproj`, `Runtime/Runtime.csproj`, `Sandbox/Sandbox.csproj`, `Benchmark/Benchmark.csproj`
+- **Estimated cut:** ~75–130 MSBuild lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Targety `CopyOpenALNative` (Windows) i `CopyOpenALSoftMacOS` są wklejone w kilka csproj. Engine już ma je w `Engine/Engine.csproj`. Hosty powtarzają ten sam kod. Benchmark pomija target macOS. Runtime ma dodatkowo unikalny `AddOpenALToPublish` — tego nie ruszaj poza ewentualnym importem wspólnego pliku.
+The `CopyOpenALNative` (Windows) and `CopyOpenALSoftMacOS` targets are pasted into several csproj files. Engine already has them in `Engine/Engine.csproj`. Hosts repeat the same code. Benchmark omits the macOS target. Runtime also has a unique `AddOpenALToPublish` target; leave that alone except for importing a shared file.
 
-W repo jest już wzorzec współdzielonego propsa: `Engine/Engine.Shaders.props`.
+The repo already has a shared-props pattern: `Engine/Engine.Shaders.props`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`shrink:` powielone targety kopiowania natywnego OpenAL. Replacement: jeden importowany `.props`, analogicznie do `Engine.Shaders.props`.
+`shrink:` duplicated native OpenAL copy targets. Replacement: one imported `.props`, same pattern as `Engine.Shaders.props`.
 
-## Cel
-Jedno źródło prawdy dla kopiowania `OpenAL32.dll` / `libopenal*.dylib` do output hostów. Zachowanie audio na Windows/macOS bez zmian.
+## Goal
+One source of truth for copying `OpenAL32.dll` / `libopenal*.dylib` into host output. Windows/macOS audio behavior stays the same.
 
-## Zakres
-1. Porównaj targety w `Engine/Engine.csproj`, `Editor/Editor.csproj`, `Runtime/Runtime.csproj`, `Sandbox/Sandbox.csproj`, `Benchmark/Benchmark.csproj`.
-2. Jeśli finding 01 (Sandbox) nie jest jeszcze zrobiony, uwzględnij Sandbox; jeśli katalogu już nie ma, pomiń go.
-3. Wydziel wspólny plik, np. `Engine/Engine.OpenAL.props`, i zaimportuj go w Engine + hostach, które dziś kopiują natywne libki.
-4. Zostaw w `Runtime.csproj` target `AddOpenALToPublish` (RID publish, Linux vendored lib). Możesz go zostawić lokalnie.
-5. Nie zmieniaj wersji pakietu `OpenAL.Soft`. Nie ruszaj loadera OpenAL w C#.
-6. Uzupełnij brakujący macOS copy w Benchmark tylko jeśli wspólny props i tak go daje za darmo; nie dodawaj nowych platform.
+## Scope
+1. Compare the targets in `Engine/Engine.csproj`, `Editor/Editor.csproj`, `Runtime/Runtime.csproj`, `Sandbox/Sandbox.csproj`, `Benchmark/Benchmark.csproj`.
+2. If finding 01 (Sandbox) is not done yet, include Sandbox; if the directory is already gone, skip it.
+3. Extract a shared file, for example `Engine/Engine.OpenAL.props`, and import it from Engine plus the hosts that copy native libs today.
+4. Keep `AddOpenALToPublish` in `Runtime.csproj` (RID publish, vendored Linux lib). It may stay local.
+5. Do not change the `OpenAL.Soft` package version. Do not touch the C# OpenAL loader.
+6. Add the missing macOS copy to Benchmark only if the shared props already provides it; do not add new platforms.
 
-## Weryfikacja
+## Verification
 - `dotnet build Engine/Engine.csproj`
 - `dotnet build Editor/Editor.csproj`
 - `dotnet build Runtime/Runtime.csproj`
 - `dotnet build Benchmark/Benchmark.csproj`
-- grep `CopyOpenALNative` — definicja tylko we wspólnym propsie (plus ewentualny publish Runtime)
+- grep `CopyOpenALNative`: definition only in the shared props (plus Runtime publish if needed)
 
-## Gotowe gdy
-Hosty nadal dostają natywny OpenAL w output, a zduplikowane targety zniknęły z csproj.
+## Done when
+Hosts still get native OpenAL in output, and the duplicated targets are gone from the csproj files.
 ```
 

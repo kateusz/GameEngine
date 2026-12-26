@@ -1,48 +1,48 @@
-# 12. Usuń nieużywany pakiet CSharpFunctionalExtensions
+# 12. Delete the unused CSharpFunctionalExtensions package
 
 - **Tag:** `delete`
-- **Ścieżki:** `Engine/Engine.csproj`
-- **Szacowany cut:** 1 dependency
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Engine.csproj`
+- **Estimated cut:** 1 dependency
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`CSharpFunctionalExtensions` jest tylko w `Engine/Engine.csproj`. W kodzie C# nie ma `using CSharpFunctionalExtensions`, `Result<T>` ani `Maybe`. Publisher używa własnego `Editor/Publisher/PublishResult.cs`.
+`CSharpFunctionalExtensions` appears only in `Engine/Engine.csproj`. C# code has no `using CSharpFunctionalExtensions`, `Result<T>`, or `Maybe`. The publisher uses its own `Editor/Publisher/PublishResult.cs`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany pakiet `CSharpFunctionalExtensions`. Replacement: nic.
+`delete:` unused `CSharpFunctionalExtensions` package. Replacement: nothing.
 
-## Cel
-Usuń martwą zależność NuGet z Engine.
+## Goal
+Remove the dead NuGet dependency from Engine.
 
-## Zakres
-1. Grep `CSharpFunctionalExtensions`, `LanguageExt`, oraz czy Engine faktycznie używa `Result`/`Maybe` z tej biblioteki.
-2. Usuń `PackageReference` z `Engine/Engine.csproj`.
-3. Nie zamieniaj `PublishResult` na nową bibliotekę.
-4. Nie dodawaj własnego Result type.
+## Scope
+1. Grep `CSharpFunctionalExtensions`, `LanguageExt`, and whether Engine actually uses `Result`/`Maybe` from this library.
+2. Remove the `PackageReference` from `Engine/Engine.csproj`.
+3. Do not replace `PublishResult` with a new library.
+4. Do not add a custom Result type.
 
-## Weryfikacja
+## Verification
 - `dotnet restore Engine/Engine.csproj`
 - `dotnet build Engine/Engine.csproj`
-- grep pakietu w `*.csproj` = 0
+- grep of the package in `*.csproj` = 0
 
-## Gotowe gdy
-Engine buduje się bez tego pakietu.
+## Done when
+Engine builds without this package.
 ```
 

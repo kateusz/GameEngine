@@ -1,63 +1,63 @@
-# 02. Usuń nieużywane API TableDrawer
+# 02. Delete unused TableDrawer APIs
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/UI/Drawers/TableDrawer.cs`
-- **Szacowany cut:** ~180 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Drawers/TableDrawer.cs`
+- **Estimated cut:** ~180 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`TableDrawer` ma rozbudowane API tabel. Jedyny caller produkcyjny to `Editor/Input/KeyboardShortcutsPanel.cs`, który używa tylko:
+`TableDrawer` has a large table API. The only production caller is `Editor/Input/KeyboardShortcutsPanel.cs`, which uses only:
 - `DrawTwoColumnTable`
 - `DrawTableRow`
 - `DrawColoredCell`
 
-Nieużywane poza własnym plikiem:
+Unused outside their own file:
 - `ColumnDefinition`
 - `DrawSelectableRow`
 - `DrawEmptyTableMessage`
 - `DrawDataTable`
 - `DrawSortableHeader`
-- `DrawSelectableDataTable` (oba overloady)
+- `DrawSelectableDataTable` (both overloads)
 - `SetupColumns`
 
-`BeginStandardTable` jest używane wewnętrznie przez `DrawTwoColumnTable` — zostaw, albo zinline'uj jeśli po cięciu zostanie jeden caller.
+`BeginStandardTable` is used internally by `DrawTwoColumnTable`. Keep it, or inline it if the cut leaves a single caller.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywane API `TableDrawer`. Replacement: zostaw tylko ścieżkę używaną przez panel skrótów.
+`delete:` unused `TableDrawer` APIs. Replacement: keep only the path used by the shortcuts panel.
 
-## Cel
-Wytnij martwe helpery tabel. Panel `KeyboardShortcutsPanel` ma dalej rysować dwukolumnową tabelę skrótów.
+## Goal
+Cut the dead table helpers. `KeyboardShortcutsPanel` must still draw the two-column shortcuts table.
 
-## Zakres
-1. Przeczytaj `Editor/UI/Drawers/TableDrawer.cs` i `Editor/Input/KeyboardShortcutsPanel.cs`.
-2. Grep `TableDrawer.` w całym repo (kod + docs/skills). Produkcyjny caller to tylko shortcuts panel.
-3. Usuń nieużywane metody i `ColumnDefinition`.
-4. Zostaw `DrawTwoColumnTable`, `DrawTableRow`, `DrawColoredCell` oraz to, czego one potrzebują.
-5. Skills w `.claude/skills/` mogą opisywać stare API — zaktualizuj tylko jeśli zmiana zostawia kłamliwy opis używanego drawera. Nie przepisuj całej dokumentacji skilli, jeśli nie musisz.
+## Scope
+1. Read `Editor/UI/Drawers/TableDrawer.cs` and `Editor/Input/KeyboardShortcutsPanel.cs`.
+2. Grep `TableDrawer.` across the repo (code + docs/skills). The production caller is only the shortcuts panel.
+3. Delete unused methods and `ColumnDefinition`.
+4. Keep `DrawTwoColumnTable`, `DrawTableRow`, `DrawColoredCell`, and whatever they need.
+5. Skills in `.claude/skills/` may describe the old API. Update only checklists that would be false after the deletion. Do not rewrite the whole skill docs unless required.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep: `DrawDataTable`, `DrawSelectableDataTable`, `DrawSortableHeader`, `DrawSelectableRow` nie występują w `.cs`
-- shortcuts panel nadal kompiluje się z `TableDrawer.DrawTwoColumnTable`
+- grep: `DrawDataTable`, `DrawSelectableDataTable`, `DrawSortableHeader`, `DrawSelectableRow` do not appear in `.cs`
+- the shortcuts panel still compiles with `TableDrawer.DrawTwoColumnTable`
 
-## Gotowe gdy
-`TableDrawer` zawiera tylko kod potrzebny panelowi skrótów, a Editor się buduje.
+## Done when
+`TableDrawer` contains only the code the shortcuts panel needs, and Editor builds.
 ```
 

@@ -1,53 +1,53 @@
-# 06. Usuń nieużywane metody ButtonDrawer
+# 06. Delete unused ButtonDrawer methods
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/UI/Drawers/ButtonDrawer.cs`
-- **Szacowany cut:** ~77 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Drawers/ButtonDrawer.cs`
+- **Estimated cut:** ~77 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-W `ButtonDrawer` produkcyjnie używane są m.in. `DrawButton`, `DrawCompactButton`, `DrawModalButton`, `DrawColoredButton`, `DrawIconButton`, `DrawTransparentIconButton`, `DrawSmallButton`, `DrawModalButtonPair`, `BeginCenteredModalButtons`, `DrawCenteredModalButton`, `DrawCenteredModalButtonPair`, `DrawCenteredModalButtonRow`.
+Production `ButtonDrawer` callers use methods such as `DrawButton`, `DrawCompactButton`, `DrawModalButton`, `DrawColoredButton`, `DrawIconButton`, `DrawTransparentIconButton`, `DrawSmallButton`, `DrawModalButtonPair`, `BeginCenteredModalButtons`, `DrawCenteredModalButton`, `DrawCenteredModalButtonPair`, and `DrawCenteredModalButtonRow`.
 
-Zero callerów poza własnym plikiem:
+Zero callers outside their own file:
 - `DrawFullWidthButton`
 - `DrawToolbarButtonGroup`
 - `DrawToggleButton`
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywane `DrawFullWidthButton`, `DrawToolbarButtonGroup`, `DrawToggleButton`. Replacement: istniejące `DrawButton` / `DrawCompactButton`.
+`delete:` unused `DrawFullWidthButton`, `DrawToolbarButtonGroup`, `DrawToggleButton`. Replacement: existing `DrawButton` / `DrawCompactButton`.
 
-## Cel
-Wytnij trzy martwe helpery. Nie zmieniaj wyglądu istniejących przycisków edytora.
+## Goal
+Cut the three dead helpers. Do not change the look of existing editor buttons.
 
-## Zakres
-1. Grep każdej z trzech metod w całym repo.
-2. Potwierdź brak callerów w `*.cs`.
-3. Usuń metody i ich XML docs z `ButtonDrawer.cs`.
-4. Nie ruszaj pozostałych metod `ButtonDrawer`.
-5. Skills mogą wspominać stare API — popraw tylko jeśli zostawiasz oczywiste kłamstwo w checklistach; nie rób wielkiego rewrite skilli.
+## Scope
+1. Grep each of the three methods across the repo.
+2. Confirm no callers in `*.cs`.
+3. Delete the methods and their XML docs from `ButtonDrawer.cs`.
+4. Leave the other `ButtonDrawer` methods alone.
+5. Skills may mention the old API. Fix only checklists that would otherwise be false. Do not do a large skill rewrite.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep trzech nazw w `*.cs` = 0
+- grep of the three names in `*.cs` = 0
 
-## Gotowe gdy
-Martwe metody zniknęły, a używane przyciski edytora kompilują się bez zmian.
+## Done when
+The dead methods are gone, and the editor buttons that are in use still compile unchanged.
 ```
 

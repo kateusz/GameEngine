@@ -1,54 +1,54 @@
-# 01. Usuń nieużywany host Sandbox
+# 01. Delete the unused Sandbox host
 
 - **Tag:** `delete`
-- **Ścieżki:** `Sandbox/`, `GameEngine.sln`, komentarz w `Engine/Core/Application.cs`
-- **Szacowany cut:** ~239 linii C# + projekt + asset
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Sandbox/`, `GameEngine.sln`, comment in `Engine/Core/Application.cs`
+- **Estimated cut:** ~239 C# lines + project + asset
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Host `Sandbox` to osobny exe z kafelkową mapą 2D. Jest w `GameEngine.sln`, więc `dotnet build` solution go kompiluje, ale:
-- CI nie uruchamia Sandbox i nie ma dla niego osobnego joba,
-- README i `docs/` go nie opisują,
-- żaden inny projekt go nie referencjonuje.
+The `Sandbox` host is a separate exe with a 2D tile map. It is listed in `GameEngine.sln`, so `dotnet build` of the solution compiles it, but:
+- CI does not run Sandbox and has no dedicated job for it,
+- README and `docs/` do not describe it,
+- no other project references it.
 
-To leftover playground. Editor, Runtime i Benchmark pokrywają realne hosty.
+This is a leftover playground. Editor, Runtime, and Benchmark cover the real hosts.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany host Sandbox. Replacement: nic.
+`delete:` unused Sandbox host. Replacement: nothing.
 
-## Cel
-Usuń projekt `Sandbox` z repozytorium, bo nie jest używany przez CI, docs ani inne projekty.
+## Goal
+Remove the `Sandbox` project from the repository. CI, docs, and other projects do not use it.
 
-## Zakres
-1. Usuń katalog `Sandbox/` (Program, Application, Layer, csproj, assets).
-2. Usuń projekt Sandbox z `GameEngine.sln` (wpis Project, konfiguracje, NestedProjects jeśli są).
-3. Zaktualizuj komentarz w `Engine/Core/Application.cs`, który wymienia `(Editor, Runtime, Sandbox)`.
-4. Grep całego repo po `Sandbox` i posprzątaj pozostałe martwe odwołania (poza historią git).
-5. Nie ruszaj Editor, Runtime ani Benchmark.
+## Scope
+1. Delete the `Sandbox/` directory (Program, Application, Layer, csproj, assets).
+2. Remove the Sandbox project from `GameEngine.sln` (Project entry, configurations, NestedProjects if present).
+3. Update the comment in `Engine/Core/Application.cs` that lists `(Editor, Runtime, Sandbox)`.
+4. Grep the whole repo for `Sandbox` and clean remaining dead references (leave git history alone).
+5. Do not change Editor, Runtime, or Benchmark.
 
-## Weryfikacja
+## Verification
 - `dotnet build GameEngine.sln`
-- `dotnet test tests/Engine.Tests/Engine.Tests.csproj --no-restore` jeśli restore już było; inaczej zwykły `dotnet test`
-- grep: brak `Sandbox` w plikach źródłowych i solution, poza ewentualnym CHANGELOG jeśli go nie ruszasz
+- `dotnet test tests/Engine.Tests/Engine.Tests.csproj --no-restore` if restore already ran; otherwise plain `dotnet test`
+- grep: no `Sandbox` in source files and the solution, except CHANGELOG if you leave it untouched
 
-## Gotowe gdy
-Solution buduje się bez projektu Sandbox, a żaden host produkcyjny nie zależy od usuniętych plików.
+## Done when
+The solution builds without the Sandbox project, and no production host depends on the deleted files.
 ```
 

@@ -1,46 +1,46 @@
-# 23. Usuń nieużywany NoOpAudioEffectFactory
+# 23. Delete unused NoOpAudioEffectFactory
 
 - **Tag:** `delete`
-- **Ścieżki:** `Engine/Audio/NoOpAudioEffectFactory.cs`
-- **Szacowany cut:** ~8 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Audio/NoOpAudioEffectFactory.cs`
+- **Estimated cut:** ~8 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`NoOpAudioEffectFactory` nie ma żadnych referencji poza własnym plikiem. DI rejestruje `OpenALAudioEffectFactory`, który sam zwraca `NoOpAudioEffect`, gdy EFX nie działa. `NoOpAudioEffect` zostaje.
+`NoOpAudioEffectFactory` has no references outside its own file. DI registers `OpenALAudioEffectFactory`, which already returns `NoOpAudioEffect` when EFX is unavailable. Keep `NoOpAudioEffect`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `NoOpAudioEffectFactory`. Replacement: nic; fallback już jest w `OpenALAudioEffectFactory`.
+`delete:` unused `NoOpAudioEffectFactory`. Replacement: nothing; the fallback already lives in `OpenALAudioEffectFactory`.
 
-## Cel
-Usuń martwą fabrykę. Nie ruszaj `NoOpAudioEffect` ani ścieżki EFX.
+## Goal
+Delete the dead factory. Do not change `NoOpAudioEffect` or the EFX path.
 
-## Zakres
+## Scope
 1. Grep `NoOpAudioEffectFactory`.
-2. Usuń plik.
-3. Zostaw `Engine/Audio/NoOpAudioEffect.cs` i `OpenALAudioEffectFactory`.
+2. Delete the file.
+3. Keep `Engine/Audio/NoOpAudioEffect.cs` and `OpenALAudioEffectFactory`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Engine/Engine.csproj`
 - grep `NoOpAudioEffectFactory` = 0
 
-## Gotowe gdy
-Plik nie istnieje, Engine się buduje, fallback efektów nadal kompiluje się przez `NoOpAudioEffect`.
+## Done when
+The file is gone, Engine builds, and effect fallback still compiles through `NoOpAudioEffect`.
 ```
 

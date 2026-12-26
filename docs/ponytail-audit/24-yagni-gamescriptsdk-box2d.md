@@ -1,58 +1,58 @@
-# 24. Przestań wciskać Box2D do GameScriptSdk i szablonów gier
+# 24. Stop shipping Box2D on the GameScriptSdk and game templates
 
 - **Tag:** `yagni`
-- **Ścieżki:** `GameScriptSdk/GameScriptSdk.csproj`, `Editor/Features/Project/GameProjectScriptBootstrapper.cs`, `Editor/Scripting/ScriptCompilationReferences.cs`
-- **Szacowany cut:** 1 pakiet na SDK + referencje w szablonie
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `GameScriptSdk/GameScriptSdk.csproj`, `Editor/Features/Project/GameProjectScriptBootstrapper.cs`, `Editor/Scripting/ScriptCompilationReferences.cs`
+- **Estimated cut:** 1 SDK package + template references
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Żaden skrypt w `games/**` nie robi `using Box2D`. Skrypty używają komponentów i `IPhysicsQueries`. Mimo to:
-- `GameScriptSdk` bierze `Box2D.NetStandard` i kopiuje DLL do staging
-- `GameProjectScriptBootstrapper` dopisuje HintPath do Box2D w generowanym csproj gry
-- `ScriptCompilationReferences.AddBox2D` dokłada referencję przy kompilacji skryptów
+No script under `games/**` has `using Box2D`. Scripts use components and `IPhysicsQueries`. Even so:
+- `GameScriptSdk` takes `Box2D.NetStandard` and copies the DLL into staging
+- `GameProjectScriptBootstrapper` writes a Box2D HintPath into the generated game csproj
+- `ScriptCompilationReferences.AddBox2D` adds the reference when compiling scripts
 
-Engine nadal potrzebuje Box2D. Finding dotyczy powierzchni skryptów, nie runtime fizyki.
+Engine still needs Box2D. This finding is about the script surface, not runtime physics.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`yagni:` Box2D na powierzchni skryptów. Replacement: skrypty zostają przy komponentach + `IPhysicsQueries`; Engine zachowuje Box2D.
+`yagni:` Box2D on the script surface. Replacement: scripts stay on components + `IPhysicsQueries`; Engine keeps Box2D.
 
-## Cel
-Przestań pakować Box2D do SDK i nowo generowanych projektów gier, o ile żaden istniejący skrypt go nie potrzebuje. Runtime fizyki 2D bez zmian.
+## Goal
+Stop packing Box2D into the SDK and newly generated game projects, as long as no existing script needs it. 2D physics runtime stays the same.
 
-## Zakres
-1. Grep `Box2D` w `games/`, `Editor/Scripting`, bootstrapperze, `GameScriptSdk`.
-2. Jeśli żaden skrypt nie używa typów Box2D:
-   - usuń PackageReference i copy z `GameScriptSdk.csproj`
-   - usuń HintPath z generatora csproj w `GameProjectScriptBootstrapper`
-   - usuń `AddBox2D` ze `ScriptCompilationReferences`
-3. Zostaw `Box2D.NetStandard` w `Engine/Engine.csproj`.
-4. Jeśli znajdziesz skrypt używający Box2D, nie usuwaj referencji; opisz wyjątek i zatrzymaj się.
-5. Zaktualizuj docs/guide tylko jeśli mówią, że skrypty referencjonują Box2D.
+## Scope
+1. Grep `Box2D` in `games/`, `Editor/Scripting`, the bootstrapper, and `GameScriptSdk`.
+2. If no script uses Box2D types:
+   - remove the PackageReference and copy from `GameScriptSdk.csproj`
+   - remove the HintPath from the csproj generator in `GameProjectScriptBootstrapper`
+   - remove `AddBox2D` from `ScriptCompilationReferences`
+3. Keep `Box2D.NetStandard` on `Engine/Engine.csproj`.
+4. If you find a script that uses Box2D, do not remove the references; describe the exception and stop.
+5. Update docs/guide only if they say scripts reference Box2D.
 
-## Weryfikacja
+## Verification
 - `dotnet build GameScriptSdk/GameScriptSdk.csproj`
 - `dotnet build Editor/Editor.csproj`
-- `dotnet test tests/Editor.Tests/Editor.Tests.csproj` (kompilacja skryptów, jeśli pokryta)
-- Engine physics tests nadal przechodzą
+- `dotnet test tests/Editor.Tests/Editor.Tests.csproj` (script compilation, if covered)
+- Engine physics tests still pass
 
-## Gotowe gdy
-Nowe projekty gier i staging SDK nie niosą Box2D, a silnik nadal symuluje 2D przez Box2D.
+## Done when
+New game projects and SDK staging do not carry Box2D, and the engine still simulates 2D through Box2D.
 ```
 

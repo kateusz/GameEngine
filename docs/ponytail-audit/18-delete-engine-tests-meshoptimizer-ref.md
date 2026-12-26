@@ -1,46 +1,46 @@
-# 18. Usuń zdublowany MeshOptimizer z Engine.Tests
+# 18. Delete the duplicate MeshOptimizer reference from Engine.Tests
 
 - **Tag:** `delete`
-- **Ścieżki:** `tests/Engine.Tests/Engine.Tests.csproj`
-- **Szacowany cut:** zbędny PackageReference (pakiet zostaje w Engine)
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `tests/Engine.Tests/Engine.Tests.csproj`
+- **Estimated cut:** redundant PackageReference (package stays on Engine)
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`Evergine.Bindings.MeshOptimizer` jest potrzebny w `Engine/Renderer/Models/RuntimeMesh/RuntimeMeshLodSimplifier.cs`. Engine.Tests referencjonuje ten sam pakiet, ale testy nie importują API — jest tylko komentarz w `RuntimeMeshLodSimplifierTests.cs`. Engine.Tests już ma `ProjectReference` na Engine.
+`Evergine.Bindings.MeshOptimizer` is required by `Engine/Renderer/Models/RuntimeMesh/RuntimeMeshLodSimplifier.cs`. Engine.Tests references the same package, but the tests do not import the API; there is only a comment in `RuntimeMeshLodSimplifierTests.cs`. Engine.Tests already has a `ProjectReference` to Engine.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` zdublowany `Evergine.Bindings.MeshOptimizer` w Engine.Tests. Replacement: referencja projektu Engine.
+`delete:` duplicate `Evergine.Bindings.MeshOptimizer` on Engine.Tests. Replacement: the Engine project reference.
 
-## Cel
-Usuń zbędny PackageReference z testów. LOD simplifier i testy bez zmian.
+## Goal
+Remove the redundant PackageReference from tests. LOD simplifier and tests stay the same.
 
-## Zakres
-1. Grep `Evergine` / `MeshOptimizer` w `tests/Engine.Tests`.
-2. Usuń PackageReference z `tests/Engine.Tests/Engine.Tests.csproj`.
-3. Zostaw pakiet w `Engine/Engine.csproj`.
-4. Jeśli testy nagle nie widzą natywnej biblioteki, przywróć referencję i opisz dlaczego — ale najpierw sprawdź, czy ProjectReference wystarcza.
+## Scope
+1. Grep `Evergine` / `MeshOptimizer` in `tests/Engine.Tests`.
+2. Remove the PackageReference from `tests/Engine.Tests/Engine.Tests.csproj`.
+3. Keep the package on `Engine/Engine.csproj`.
+4. If tests suddenly cannot see the native library, restore the reference and explain why, but first check whether the ProjectReference is enough.
 
-## Weryfikacja
+## Verification
 - `dotnet test tests/Engine.Tests/Engine.Tests.csproj --filter RuntimeMeshLodSimplifier`
 
-## Gotowe gdy
-Testy LOD przechodzą, a Engine.Tests nie deklaruje własnego MeshOptimizer, o ile restore/build na to pozwala.
+## Done when
+LOD tests pass, and Engine.Tests does not declare its own MeshOptimizer reference if restore/build allows that.
 ```
 

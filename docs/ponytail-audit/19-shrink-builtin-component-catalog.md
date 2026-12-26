@@ -1,49 +1,49 @@
-# 19. Scal zduplikowaną listę wbudowanych komponentów
+# 19. Merge the duplicated built-in component list
 
 - **Tag:** `shrink`
-- **Ścieżki:** `Editor/UI/Elements/ComponentSelector.cs`, `Editor/Features/Scene/SceneHierarchyPanel.cs`
-- **Szacowany cut:** ~20–40 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Elements/ComponentSelector.cs`, `Editor/Features/Scene/SceneHierarchyPanel.cs`
+- **Estimated cut:** ~20–40 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`SceneHierarchyPanel` ma komentarz: „Same built-ins as ComponentSelector — keep in sync”. `FilterableComponents` powtarza pary Type+Name z menu Add Component. Menu ma dodatkowe fabryki (Primary camera, auto Transform) — katalog ma trzymać wspólną listę typów i nazw, niekoniecznie całe tworzenie.
+`SceneHierarchyPanel` has the comment: "Same built-ins as ComponentSelector — keep in sync". `FilterableComponents` repeats the Type+Name pairs from the Add Component menu. The menu has extra factories (Primary camera, auto Transform). The catalog should hold the shared type and name list, not necessarily all creation logic.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`shrink:` dwie listy wbudowanych komponentów. Replacement: jedna wspólna tabela Type+Name.
+`shrink:` two built-in component lists. Replacement: one shared Type+Name table.
 
-## Cel
-Jedno źródło listy wbudowanych komponentów dla Add Component i filtra hierarchii. Dodawanie komponentów i filtr mają działać jak dziś.
+## Goal
+One source for the built-in component list used by Add Component and the hierarchy filter. Adding components and filtering must keep working as today.
 
-## Zakres
-1. Przeczytaj `ComponentSelector.cs` i `FilterableComponents` w `SceneHierarchyPanel.cs`.
-2. Wydziel jedną tablicę/listę `(Type, Name)` w istniejącym miejscu Editora. Nie buduj rejestru pluginów.
-3. `ComponentSelector` nadal może mieć specjalne fabryki (Camera Primary, autoAddTransform). Katalog dostarcza typ i etykietę.
-4. Kolejność i nazwy wyświetlane zostaw jak dziś, o ile nie ma powodu ich zmieniać.
-5. Game Component zostaje osobnym punktem menu.
+## Scope
+1. Read `ComponentSelector.cs` and `FilterableComponents` in `SceneHierarchyPanel.cs`.
+2. Extract one `(Type, Name)` array/list in an existing Editor location. Do not build a plugin registry.
+3. `ComponentSelector` may still have special factories (Camera Primary, autoAddTransform). The catalog supplies type and label.
+4. Keep order and display names as today unless there is a reason to change them.
+5. Game Component stays a separate menu item.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
 - `dotnet test tests/Editor.Tests/Editor.Tests.csproj`
-- grep: jedna definicja listy typów, nie dwie kopie
+- grep: one definition of the type list, not two copies
 
-## Gotowe gdy
-Dodanie nowego wbudowanego komponentu wymaga zmiany jednej listy, a obie UI nadal pokazują te same nazwy.
+## Done when
+Adding a new built-in component requires changing one list, and both UIs still show the same names.
 ```
 

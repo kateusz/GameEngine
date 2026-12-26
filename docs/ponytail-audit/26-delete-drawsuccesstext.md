@@ -1,46 +1,46 @@
-# 26. Usuń nieużywany TextDrawer.DrawSuccessText
+# 26. Delete unused TextDrawer.DrawSuccessText
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/UI/Drawers/TextDrawer.cs`
-- **Szacowany cut:** 1 linia + ewentualny XML
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/Drawers/TextDrawer.cs`
+- **Estimated cut:** 1 line + optional XML
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`TextDrawer.DrawSuccessText` nie ma callerów w `*.cs`. Używane są `DrawColoredText`, `DrawErrorText`, `DrawWarningText`, `DrawInfoText`. Wzmianki są tylko w skillach.
+`TextDrawer.DrawSuccessText` has no callers in `*.cs`. The methods in use are `DrawColoredText`, `DrawErrorText`, `DrawWarningText`, and `DrawInfoText`. Mentions exist only in skills.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` nieużywany `DrawSuccessText`. Replacement: `DrawColoredText`, gdy ktoś kiedyś będzie potrzebował zielonego tekstu.
+`delete:` unused `DrawSuccessText`. Replacement: `DrawColoredText` if green text is needed later.
 
-## Cel
-Usuń martwą metodę. Pozostałe helpery tekstu bez zmian.
+## Goal
+Delete the dead method. Leave the other text helpers unchanged.
 
-## Zakres
+## Scope
 1. Grep `DrawSuccessText`.
-2. Usuń metodę z `TextDrawer.cs`.
-3. Nie ruszaj `DrawErrorText` / `DrawWarningText` / `DrawInfoText`.
+2. Delete the method from `TextDrawer.cs`.
+3. Do not change `DrawErrorText` / `DrawWarningText` / `DrawInfoText`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep `DrawSuccessText` w `*.cs` = 0
+- grep `DrawSuccessText` in `*.cs` = 0
 
-## Gotowe gdy
-Metoda zniknęła, Editor się buduje.
+## Done when
+The method is gone and Editor builds.
 ```
 

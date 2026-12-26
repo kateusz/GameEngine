@@ -1,54 +1,54 @@
-# 08. Usuń zduplikowany folder picker Benchmark
+# 08. Remove the duplicated Benchmark folder picker
 
 - **Tag:** `shrink`
-- **Ścieżki:** `Benchmark/Platform/`, `Editor/Platform/`
-- **Szacowany cut:** ~63 linie
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Benchmark/Platform/`, `Editor/Platform/`
+- **Estimated cut:** ~63 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`Benchmark/Platform/WindowsFolderPicker.cs` jest kopią `Editor/Platform/WindowsFolderPicker.cs` (różni się namespace). `FolderPicker` i stub non-Windows też są zdublowane. Editor ma dodatkowo file picker — Benchmark go nie potrzebuje.
+`Benchmark/Platform/WindowsFolderPicker.cs` is a copy of `Editor/Platform/WindowsFolderPicker.cs` (namespace differs). `FolderPicker` and the non-Windows stub are duplicated too. Editor also has a file picker; Benchmark does not need it.
 
-Oba hosty referencjonują `FolderBrowserEx` tylko po to, żeby wybrać folder na Windows.
+Both hosts reference `FolderBrowserEx` only to pick a folder on Windows.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`shrink:` zduplikowany folder picker Benchmark vs Editor. Replacement: jeden wspólny helper używany przez oba hosty.
+`shrink:` duplicated Benchmark vs Editor folder picker. Replacement: one shared helper used by both hosts.
 
-## Cel
-Jedna implementacja wyboru folderu. Editor i Benchmark mają dalej otwierać ten sam dialog na Windows i zwracać null poza Windows.
+## Goal
+One folder-picker implementation. Editor and Benchmark must still open the same dialog on Windows and return null off Windows.
 
-## Zakres
-1. Przeczytaj:
+## Scope
+1. Read:
    - `Editor/Platform/FolderPicker.cs`, `WindowsFolderPicker.cs`, `WindowsFolderPicker.Unsupported.cs`
-   - odpowiedniki w `Benchmark/Platform/`
-   - callery: `PublishSettingsUI`, `NewProjectPopup`, `Benchmark3DRunner`
-2. Nie twórz nowego projektu, jeśli da się współdzielić mniejszym kosztem. Najprościej: Benchmark może linkować pliki Editora (`Compile Include` z `Link`), albo wspólny mały folder — wybierz mniejszy diff, który nie wciąga całego Editora do Benchmark.
-3. Zostaw file picker Editora (`WindowsFilePicker*`) bez zmian.
-4. Nie zmieniaj UX poza tym, co konieczne do współdzielenia.
-5. Finding 15 (FolderBrowserEx → WinForms) to osobny fix. Tu tylko usuń duplikację.
+   - the Benchmark/Platform counterparts
+   - callers: `PublishSettingsUI`, `NewProjectPopup`, `Benchmark3DRunner`
+2. Do not create a new project if sharing can be cheaper. Simplest options: Benchmark links the Editor files (`Compile Include` with `Link`), or a small shared folder. Pick the smaller diff that does not pull all of Editor into Benchmark.
+3. Leave the Editor file picker (`WindowsFilePicker*`) unchanged.
+4. Do not change UX beyond what sharing requires.
+5. Finding 15 (FolderBrowserEx → WinForms) is a separate fix. This task only removes the duplication.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
 - `dotnet build Benchmark/Benchmark.csproj`
-- Na Linux stub nadal kompiluje się (Unsupported.cs)
+- the Linux stub still compiles (`Unsupported.cs`)
 
-## Gotowe gdy
-Jest jedna implementacja Windows folder pickera, a oba hosty się budują.
+## Done when
+There is one Windows folder-picker implementation, and both hosts build.
 ```
 

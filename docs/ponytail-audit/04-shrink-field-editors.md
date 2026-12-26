@@ -1,55 +1,55 @@
-# 04. Zwiń 8 mikroklas IFieldEditor
+# 04. Collapse the eight IFieldEditor micro-classes
 
 - **Tag:** `shrink`
-- **Ścieżki:** `Editor/UI/FieldEditors/`, `Editor/UI/Elements/UIPropertyRenderer.cs`, `Editor/DI/EditorIoCContainer.cs`
-- **Szacowany cut:** ~120 linii netto
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/UI/FieldEditors/`, `Editor/UI/Elements/UIPropertyRenderer.cs`, `Editor/DI/EditorIoCContainer.cs`
+- **Estimated cut:** ~120 net lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Jest 8 klas po ~16–29 linii: Int/Float/Double/Bool/String/Vector2/Vector3/Vector4. Każda implementuje `IFieldEditor` i woła jeden widget ImGui / `VectorPanel`. Rejestracja to 8× `RegisterMany`. Jedyny konsument słownika edytorów to `UIPropertyRenderer`.
+There are 8 classes of about 16–29 lines: Int/Float/Double/Bool/String/Vector2/Vector3/Vector4. Each implements `IFieldEditor` and calls one ImGui widget or `VectorPanel`. Registration is 8× `RegisterMany`. The only consumer of the editor dictionary is `UIPropertyRenderer`.
 
-`IFieldEditor` jest kontraktem script inspectora (typy z refleksji). Nie usuwaj interfejsu, jeśli `UIPropertyRenderer` nadal mapuje `Type → editor`. Można zostawić interfejs i zastąpić 8 plików jednym wbudowanym zestawem albo switchem w rendererze.
+`IFieldEditor` is the script-inspector contract (reflection types). Keep the interface if `UIPropertyRenderer` still maps `Type → editor`. You can keep the interface and replace the 8 files with one built-in set or a switch in the renderer.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`shrink:` osiem mikroklas `IFieldEditor`. Replacement: jeden wbudowany zestaw albo switch w `UIPropertyRenderer`.
+`shrink:` eight `IFieldEditor` micro-classes. Replacement: one built-in set or a switch in `UIPropertyRenderer`.
 
-## Cel
-Zmniejsz boilerplate field editorów bez zmiany wyglądu inspectora i bez psucia edycji pól skryptów (`GameComponentEditor` używa `UIPropertyRenderer`).
+## Goal
+Reduce field-editor boilerplate without changing inspector appearance or breaking script field editing (`GameComponentEditor` uses `UIPropertyRenderer`).
 
-## Zakres
-1. Przeczytaj wszystkie pliki w `Editor/UI/FieldEditors/`, `UIPropertyRenderer`, rejestrację w `EditorIoCContainer`, oraz `GameComponentEditor`.
-2. Zachowaj obecne widgety:
-   - int/float/double/bool/string jak dziś
-   - Vector2/Vector3 przez `VectorPanel`
-   - Vector4 przez `LayoutDrawer.DrawColorEdit4`
-3. Najprostsza forma: jedna klasa `BuiltinFieldEditors` albo switch w `UIPropertyRenderer`. Nie wprowadzaj nowego rejestru pluginów.
-4. `IFieldEditor` może zostać, jeśli renderer nadal dostaje `IEnumerable<IFieldEditor>`. Jeśli po zwinięciu interfejs ma jedną implementację i zero zewnętrznych callerów, możesz go też usunąć — ale tylko gdy diff jest mniejszy i nic poza Editorem go nie używa.
-5. Usuń martwe `RegisterMany` i zbędne pliki.
-6. Nie ruszaj `IComponentEditor` / edytorów komponentów.
+## Scope
+1. Read every file in `Editor/UI/FieldEditors/`, `UIPropertyRenderer`, the registration in `EditorIoCContainer`, and `GameComponentEditor`.
+2. Keep the current widgets:
+   - int/float/double/bool/string as today
+   - Vector2/Vector3 through `VectorPanel`
+   - Vector4 through `LayoutDrawer.DrawColorEdit4`
+3. Simplest form: one `BuiltinFieldEditors` class or a switch in `UIPropertyRenderer`. Do not add a new plugin registry.
+4. `IFieldEditor` may stay if the renderer still takes `IEnumerable<IFieldEditor>`. If after the collapse the interface has one implementation and zero external callers, you may delete it too, but only when the diff is smaller and nothing outside Editor uses it.
+5. Remove dead `RegisterMany` lines and unused files.
+6. Do not change `IComponentEditor` or component editors.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
 - `dotnet test tests/Editor.Tests/Editor.Tests.csproj`
-- grep: brak osieroconych nazw starych klas, jeśli zostały usunięte
+- grep: no leftover names of deleted classes
 
-## Gotowe gdy
-Inspector nadal rysuje te same typy, a 8 prawie identycznych plików zniknęło albo zostało zwinięte do jednego miejsca.
+## Done when
+The inspector still draws the same types, and the 8 nearly identical files are gone or collapsed into one place.
 ```
 

@@ -1,46 +1,46 @@
-# 16. Usuń nieużywany StbImageSharp z Editora
+# 16. Delete unused StbImageSharp from Editor
 
 - **Tag:** `delete`
-- **Ścieżki:** `Editor/Editor.csproj`
-- **Szacowany cut:** zbędny PackageReference (pakiet zostaje w Engine)
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Editor/Editor.csproj`
+- **Estimated cut:** redundant PackageReference (package stays on Engine)
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`StbImageSharp` jest używany w `Engine/Platform/OpenGL/TextureFileDecoder.cs`. `Editor/Editor.csproj` też go referencjonuje, ale żaden plik Editora nie importuje `StbImageSharp`. Editor dostaje dekoder przez Engine.
+`StbImageSharp` is used in `Engine/Platform/OpenGL/TextureFileDecoder.cs`. `Editor/Editor.csproj` also references it, but no Editor file imports `StbImageSharp`. Editor gets the decoder through Engine.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`delete:` zbędny `StbImageSharp` w Editor. Replacement: dekodowanie zostaje w Engine.
+`delete:` redundant `StbImageSharp` on Editor. Replacement: decoding stays in Engine.
 
-## Cel
-Usuń martwy PackageReference z Editora. Ładowanie tekstur bez zmian.
+## Goal
+Remove the dead PackageReference from Editor. Texture loading stays the same.
 
-## Zakres
-1. Grep `StbImage` / `ImageResult` w `Editor/`.
-2. Usuń pakiet tylko z `Editor/Editor.csproj`.
-3. Zostaw pakiet w `Engine/Engine.csproj`.
+## Scope
+1. Grep `StbImage` / `ImageResult` in `Editor/`.
+2. Remove the package only from `Editor/Editor.csproj`.
+3. Keep the package on `Engine/Engine.csproj`.
 
-## Weryfikacja
+## Verification
 - `dotnet build Editor/Editor.csproj`
-- grep `StbImageSharp` w `Editor/` = 0
+- grep `StbImageSharp` in `Editor/` = 0
 
-## Gotowe gdy
-Editor buduje się bez własnej referencji StbImageSharp.
+## Done when
+Editor builds without its own StbImageSharp reference.
 ```
 

@@ -1,63 +1,63 @@
-# 05. Usuń konfigurację i fabryki pod jeden backend Silk.NET
+# 05. Remove API config and factories for the single Silk.NET backend
 
 - **Tag:** `yagni`
-- **Ścieżki:** `Engine/Renderer/IRendererApiConfig.cs`, `RendererApiConfig.cs`, `ApiType.cs`, `Engine/Platform/SilkNet/GameWindowFactory.cs`, `Engine/Core/Window/IGameWindowFactory.cs`, `Ui.ImGui/ImGuiLayerFactory.cs`, DI, docs
-- **Szacowany cut:** ~90–110 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Renderer/IRendererApiConfig.cs`, `RendererApiConfig.cs`, `ApiType.cs`, `Engine/Platform/SilkNet/GameWindowFactory.cs`, `Engine/Core/Window/IGameWindowFactory.cs`, `Ui.ImGui/ImGuiLayerFactory.cs`, DI, docs
+- **Estimated cut:** ~90–110 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-Silnik ma tylko Silk.NET + OpenGL. Mimo to:
-- `ApiType` ma `None` i `SilkNet`; `None` nie jest używane
-- `IRendererApiConfig` / `RendererApiConfig` są zawsze rejestrowane jako `ApiType.SilkNet`
-- `GameWindowFactory` i `ImGuiLayerFactory` to switche z jedną gałęzią
-- Benchmark CLI rejestruje `HeadlessImGuiLayer` bezpośrednio jako `IImGuiLayer`, więc fabryka ImGui nie jest jedyną drogą
+The engine has only Silk.NET + OpenGL. Even so:
+- `ApiType` has `None` and `SilkNet`; `None` is unused
+- `IRendererApiConfig` / `RendererApiConfig` are always registered as `ApiType.SilkNet`
+- `GameWindowFactory` and `ImGuiLayerFactory` are switches with one branch
+- Benchmark CLI registers `HeadlessImGuiLayer` directly as `IImGuiLayer`, so the ImGui factory is not the only path
 
-Zostaw prawdziwą granicę platformy: `IRendererAPI` / `OpenGLRendererApi`, `IGameWindow` / `SilkNetGameWindow`, `IImGuiLayer`.
+Keep the real platform boundary: `IRendererAPI` / `OpenGLRendererApi`, `IGameWindow` / `SilkNetGameWindow`, `IImGuiLayer`.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
-`yagni:` konfiguracja i fabryki pod jeden backend. Replacement: rejestruj `SilkNetGameWindow` i `SilkNetImGuiLayer` bezpośrednio.
+`yagni:` config and factories for one backend. Replacement: register `SilkNetGameWindow` and `SilkNetImGuiLayer` directly.
 
-## Cel
-Usuń warstwę wyboru API, której nikt nie przełącza. Okno, OpenGL i ImGui mają działać jak dziś w Editor, Runtime, Benchmark i testach.
+## Goal
+Remove the API-selection layer that nobody switches. Window, OpenGL, and ImGui must keep working in Editor, Runtime, Benchmark, and tests.
 
-## Zakres
-1. Przeczytaj:
+## Scope
+1. Read:
    - `Engine/Renderer/IRendererApiConfig.cs`, `RendererApiConfig.cs`, `ApiType.cs`
    - `Engine/Platform/SilkNet/GameWindowFactory.cs`, `Engine/Core/Window/IGameWindowFactory.cs`
    - `Ui.ImGui/ImGuiLayerFactory.cs`, `Ui.ImGui/DI/ImGuiIoCContainer.cs`
    - `Engine/Core/DI/EngineIoCContainer.cs` (`RegisterCore`, `RegisterWindowing`)
    - `Benchmark/BenchmarkHost.cs` (headless ImGui)
-2. Usuń config/enum/fabryki. Zarejestruj konkretne typy:
+2. Delete the config/enum/factories. Register concrete types:
    - `IGameWindow` → `SilkNetGameWindow`
-   - `IImGuiLayer` → `SilkNetImGuiLayer` w zwykłym hoście ImGui
-3. Nie usuwaj `IRendererAPI`, `OpenGLRendererApi`, fabryk buforów/tekstur — to granica platformy i szew testowy.
-4. Zaktualizuj `docs/architecture/dependency-injection.md` (tabele `IGameWindowFactory`, `IRendererApiConfig`).
-5. Benchmark headless ma dalej móc podstawić `HeadlessImGuiLayer`.
+   - `IImGuiLayer` → `SilkNetImGuiLayer` in the normal ImGui host
+3. Do not delete `IRendererAPI`, `OpenGLRendererApi`, or buffer/texture factories. Those are the platform boundary and test seam.
+4. Update `docs/architecture/dependency-injection.md` (tables for `IGameWindowFactory`, `IRendererApiConfig`).
+5. Benchmark headless must still be able to substitute `HeadlessImGuiLayer`.
 
-## Weryfikacja
+## Verification
 - `dotnet build GameEngine.sln`
 - `dotnet test tests/Engine.Tests/Engine.Tests.csproj`
 - `dotnet test tests/Editor.Tests/Editor.Tests.csproj`
-- grep: brak `IRendererApiConfig`, `ApiType`, `IGameWindowFactory`, `IImGuiLayerFactory`
+- grep: no `IRendererApiConfig`, `ApiType`, `IGameWindowFactory`, `IImGuiLayerFactory`
 
-## Gotowe gdy
-DI tworzy okno i warstwę ImGui bez switcha po `ApiType`, a hosty wstają jak wcześniej.
+## Done when
+DI creates the window and ImGui layer without an `ApiType` switch, and hosts start as before.
 ```
 

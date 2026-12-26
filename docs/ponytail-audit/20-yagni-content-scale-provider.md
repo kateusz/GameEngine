@@ -1,50 +1,50 @@
-# 20. Usuń IContentScaleProvider
+# 20. Remove IContentScaleProvider
 
 - **Tag:** `yagni`
-- **Ścieżki:** `Engine/Core/Window/IContentScaleProvider.cs`, `IGameWindow.cs`, `EditorViewport.cs`, DI, docs
-- **Szacowany cut:** ~15–20 linii
-- **Źródło:** ponytail-audit na branchu `perf-impr`
+- **Paths:** `Engine/Core/Window/IContentScaleProvider.cs`, `IGameWindow.cs`, `EditorViewport.cs`, DI, docs
+- **Estimated cut:** ~15–20 lines
+- **Source:** ponytail-audit on branch `perf-impr`
 
 ## Finding
 
-`IContentScaleProvider` ma jedną właściwość `ContentScale`. `IGameWindow` już po nim dziedziczy. Jedyny konsument interfejsu (poza samym oknem) to `EditorViewport`. DI rejestruje delegate `IContentScaleProvider → IGameWindow`. Runtime i Benchmark czytają `gameWindow.ContentScale` bezpośrednio.
+`IContentScaleProvider` has one property, `ContentScale`. `IGameWindow` already inherits it. The only consumer of the interface besides the window itself is `EditorViewport`. DI registers a delegate `IContentScaleProvider → IGameWindow`. Runtime and Benchmark read `gameWindow.ContentScale` directly.
 
-## Prompt do fixa
+## Fix prompt
 
-Skopiuj cały blok poniżej i wklej go jako zadanie dla agenta, który ma zrobić fix.
+Copy the entire block below and paste it as the task for the agent that will apply the fix.
 
 ```text
-## Wspólne zasady dla agenta wykonującego fix
+## Shared rules for the agent applying the fix
 
-- Repo: GameEngine (C# / .NET 10). Branch bazowy: `perf-impr`.
-- Zrób **tylko ten jeden finding**. Nie ruszaj pozostałych punktów z audytu.
-- Najpierw przeczytaj wskazane pliki i zrób grep callerów. Potem najmniejszy działający diff.
-- Nie dodawaj nowych abstrakcji, pakietów ani warstw „na przyszłość”.
-- Zachowanie runtime ma zostać takie samo, chyba że finding wprost usuwa martwy kod.
-- Zaktualizuj testy i docs, które po zmianie kłamią.
-- Zbuduj i uruchom testy, które ta zmiana może zepsuć.
-- Nie commituj sekretów. Nie ruszaj `bin/`, `obj/`, `artifacts/`.
+- Repo: GameEngine (C# / .NET 10). Base branch: `perf-impr`.
+- Fix **only this one finding**. Do not touch the other audit items.
+- Read the listed files and grep callers first. Then make the smallest working diff.
+- Do not add new abstractions, packages, or layers for future use.
+- Keep runtime behavior the same, unless the finding explicitly deletes dead code.
+- Update tests and docs that would otherwise be wrong after the change.
+- Build and run the tests this change can break.
+- Do not commit secrets. Do not touch `bin/`, `obj/`, or `artifacts/`.
 
 ## Finding
 `yagni:` `IContentScaleProvider`. Replacement: `IGameWindow.ContentScale`.
 
-## Cel
-Editor viewport nadal czyta skalę HiDPI z okna. Znika osobny interfejs i rejestracja delegate.
+## Goal
+The editor viewport still reads HiDPI scale from the window. The separate interface and delegate registration go away.
 
-## Zakres
-1. Przenieś `ContentScale` na `IGameWindow` jako zwykłą właściwość (albo zostaw na `SilkNetGameWindow` i interfejsie okna).
-2. `EditorViewport` wstrzykuje `IGameWindow` zamiast `IContentScaleProvider`.
-3. Usuń `IContentScaleProvider.cs` i `RegisterDelegate<IContentScaleProvider>`.
-4. Zaktualizuj `docs/architecture/dependency-injection.md`.
-5. Nie zmieniaj matematyki viewport / pickingu poza typem zależności.
+## Scope
+1. Move `ContentScale` onto `IGameWindow` as a normal property (or keep it on `SilkNetGameWindow` and the window interface).
+2. `EditorViewport` injects `IGameWindow` instead of `IContentScaleProvider`.
+3. Delete `IContentScaleProvider.cs` and `RegisterDelegate<IContentScaleProvider>`.
+4. Update `docs/architecture/dependency-injection.md`.
+5. Do not change viewport / picking math beyond the dependency type.
 
-## Weryfikacja
+## Verification
 - `dotnet build Engine/Engine.csproj`
 - `dotnet build Editor/Editor.csproj`
 - `dotnet test tests/Editor.Tests/Editor.Tests.csproj`
 - grep `IContentScaleProvider` = 0
 
-## Gotowe gdy
-HiDPI scale nadal pochodzi z okna, a osobny interfejs nie istnieje.
+## Done when
+HiDPI scale still comes from the window, and the separate interface no longer exists.
 ```
 
