@@ -1,26 +1,26 @@
-# 21 — Usuń IPropertiesPanel
+# 21 — Delete IPropertiesPanel
 
 **Tag:** `yagni`  
-**Finding:** `IPropertiesPanel` jest zaimplementowany i nigdy resolve'owany.  
-**Ścieżka:** `Editor/Panels/IPropertiesPanel.cs`
+**Finding:** `IPropertiesPanel` is implemented and never resolved.  
+**Path:** `Editor/Panels/IPropertiesPanel.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń martwy IPropertiesPanel. Zostaw PropertiesPanel i IEditorPanel.
+Do a ponytail fix: delete the dead IPropertiesPanel. Keep PropertiesPanel and IEditorPanel.
 
-Kontekst:
-- Editor/Panels/IPropertiesPanel.cs — tylko Draw()
+Context:
+- Editor/Panels/IPropertiesPanel.cs — only Draw()
 - PropertiesPanel : IPropertiesPanel, IEditorPanel
-- Grep IPropertiesPanel trafia tylko w interfejs i deklarację klasy
-- Panele są rejestrowane jako RegisterMany<PropertiesPanel> / IEditorPanel, nie przez IPropertiesPanel
-- IConsolePanel ZOSTAJE — jest resolve'owany i używany przez sink logów
+- Grep IPropertiesPanel hits only the interface and the class declaration
+- Panels are registered as RegisterMany<PropertiesPanel> / IEditorPanel, not through IPropertiesPanel
+- KEEP IConsolePanel — it is resolved and used by the log sink
 
-Zadanie:
+Task:
 1. Grep IPropertiesPanel.
-2. Zdejmij interfejs z PropertiesPanel i usuń IPropertiesPanel.cs.
-3. Nie ruszaj IEditorPanel ani IConsolePanel.
-4. Zbuduj Editor.
+2. Remove the interface from PropertiesPanel and delete IPropertiesPanel.cs.
+3. Do not touch IEditorPanel or IConsolePanel.
+4. Build Editor.
 
-Gotowe gdy: panel właściwości działa, IPropertiesPanel nie istnieje.
+Done when: the properties panel works, and IPropertiesPanel does not exist.
 ```

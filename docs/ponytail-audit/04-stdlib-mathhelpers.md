@@ -1,29 +1,29 @@
-# 04 — MathHelpers na System.Numerics
+# 04 — MathHelpers on System.Numerics
 
 **Tag:** `stdlib`  
-**Finding:** `QuaternionFromEuler` / `MatrixFromQuaternion` / `DecomposeTransform` da się zastąpić `System.Numerics`.  
-**Ścieżka:** `Math/MathHelpers.cs`
+**Finding:** `QuaternionFromEuler` / `MatrixFromQuaternion` / `DecomposeTransform` can be replaced with `System.Numerics`.  
+**Path:** `Math/MathHelpers.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: zastąp ręczny quaternion/matrix/decompose w MathHelpers przez System.Numerics. Nie dodawaj biblioteki math.
+Do a ponytail fix: replace the hand-rolled quaternion/matrix/decompose code in MathHelpers with System.Numerics. Do not add a math library.
 
-Kontekst konwencji (musi zostać):
-- TransformComponent.Rotation to Euler w radianach (roll, pitch, yaw) = (X, Y, Z), kolejność X→Y→Z.
-- MathHelpers.QuaternionFromEuler odpowiada Quaternion.CreateFromYawPitchRoll(euler.Z, euler.Y, euler.X), NIE (x,y,z).
-- MathHelpers.MatrixFromQuaternion jest równoważne Matrix4x4.CreateFromQuaternion — test EulerToQuaternionToMatrix już to porównuje.
-- DecomposeTransform zwraca Euler, a Matrix4x4.Decompose zwraca quaternion. Zamiana: Matrix4x4.Decompose + konwersja quaternion→Euler silnika.
-- games/IslandDash/assets/scripts/Core/GameMath.ToEngineEuler już dokumentuje odwrotność QuaternionFromEuler. Możesz przenieść tę jedną funkcję do Math, zamiast pisać trzecią kopię.
-- Call sites produkcyjne: SceneComponents/TransformComponent.cs, Engine/Scene/Systems/AudioSystem.cs, Editor/Features/Scene/ModelHierarchySpawner.cs, Editor/Features/Viewport/Gizmos/TransformGizmoMath.cs, CameraController jeśli jeszcze istnieje.
-- Helpery stopni/radianów (RadiansToDegrees, DegreesToRadians, ToDegrees, ToRadians) mogą zostać — to cienkie mnożniki, nie ten finding.
+Convention that must stay:
+- TransformComponent.Rotation is Euler radians (roll, pitch, yaw) = (X, Y, Z), order X→Y→Z.
+- MathHelpers.QuaternionFromEuler matches Quaternion.CreateFromYawPitchRoll(euler.Z, euler.Y, euler.X), NOT (x,y,z).
+- MathHelpers.MatrixFromQuaternion is equivalent to Matrix4x4.CreateFromQuaternion — the EulerToQuaternionToMatrix test already compares them.
+- DecomposeTransform returns Euler, while Matrix4x4.Decompose returns a quaternion. Replacement: Matrix4x4.Decompose plus quaternion→engine Euler.
+- games/IslandDash/assets/scripts/Core/GameMath.ToEngineEuler already documents the inverse of QuaternionFromEuler. You may move that one function into Math instead of writing a third copy.
+- Production call sites: SceneComponents/TransformComponent.cs, Engine/Scene/Systems/AudioSystem.cs, Editor/Features/Scene/ModelHierarchySpawner.cs, Editor/Features/Viewport/Gizmos/TransformGizmoMath.cs, CameraController if it still exists.
+- Degree/radian helpers (RadiansToDegrees, DegreesToRadians, ToDegrees, ToRadians) may stay — they are thin multipliers, not this finding.
 
-Zadanie:
-1. Przeczytaj Math/MathHelpers.cs, TransformComponent.GetTransform, Decompose call sites i MathHelpersTests.
-2. Najpierw dodaj/utrzymaj test zgodności: QuaternionFromEuler(v) == CreateFromYawPitchRoll(v.Z, v.Y, v.X) oraz decompose na przypadkach z testów importu/gizmo.
-3. Podmień implementacje na System.Numerics. Zachowaj publiczne API MathHelpers, jeśli call sites gier z niego korzystają — albo podmień call sites, jeśli API znika. Wybierz mniejszy diff.
-4. Nie zmieniaj kolejności Eulerów ani mnożenia TRS (scale * rotation * translation).
-5. Uruchom tests/Engine.Tests/MathHelpersTests.cs, AssimpMatrixConversionTests, GlbNodeTransformImportTests oraz testy gizmos/spawnera jeśli są.
+Task:
+1. Read Math/MathHelpers.cs, TransformComponent.GetTransform, Decompose call sites, and MathHelpersTests.
+2. First add/keep a compatibility test: QuaternionFromEuler(v) == CreateFromYawPitchRoll(v.Z, v.Y, v.X), plus decompose on the import/gizmo test cases.
+3. Switch implementations to System.Numerics. Keep the public MathHelpers API if game call sites use it — or update call sites if the API goes away. Pick the smaller diff.
+4. Do not change Euler order or TRS multiply order (scale * rotation * translation).
+5. Run tests/Engine.Tests/MathHelpersTests.cs, AssimpMatrixConversionTests, GlbNodeTransformImportTests, and gizmo/spawner tests if they exist.
 
-Gotowe gdy: TransformComponent, import modeli i gizmo dają te same TRS, a ręczne wzory quaternion/macierzy zniknęły.
+Done when: TransformComponent, model import, and gizmos produce the same TRS, and the hand-rolled quaternion/matrix formulas are gone.
 ```

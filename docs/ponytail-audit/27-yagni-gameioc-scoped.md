@@ -1,28 +1,28 @@
-# 27 — Usuń GameIocLifetime.Scoped
+# 27 — Delete GameIocLifetime.Scoped
 
 **Tag:** `yagni`  
-**Finding:** żaden `[Register]` nie używa `GameIocLifetime.Scoped`.  
-**Ścieżka:** `Scripting/GameIocLifetime.cs`
+**Finding:** no `[Register]` uses `GameIocLifetime.Scoped`.  
+**Path:** `Scripting/GameIocLifetime.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń nieużywany lifetime Scoped z rejestracji skryptów.
+Do a ponytail fix: remove the unused Scoped lifetime from script registration.
 
-Kontekst:
+Context:
 - Scripting/GameIocLifetime.cs — Transient, Singleton, Scoped
-- RegisterAttribute domyślnie Singleton
-- GameAssemblyContainerRegistration mapuje Scoped → Reuse.Scoped
-- IGameSystem i tak jest wymuszany na Transient
-- Gry i testy używają [Register(typeof(IGameSystem))] bez lifetime albo z domyślnym
-- Grep GameIocLifetime.Scoped / Lifetime.Scoped nie znajduje użyć poza switchem
+- RegisterAttribute defaults to Singleton
+- GameAssemblyContainerRegistration maps Scoped → Reuse.Scoped
+- IGameSystem is forced to Transient anyway
+- Games and tests use [Register(typeof(IGameSystem))] with no lifetime or the default
+- Grep GameIocLifetime.Scoped / Lifetime.Scoped finds no uses besides the switch
 
-Zadanie:
-1. Grep GameIocLifetime i Register( w skryptach, szablonach, testach.
-2. Jeśli Scoped nie jest używany, usuń wartość enuma i gałąź switch.
-3. Nieznany lifetime nadal ma rzucać.
-4. Zaktualizuj docs/guide/scripting jeśli opisują Scoped.
-5. Uruchom GameAssemblyContainerRegistrationTests. Zbuduj Scripting i Engine.
+Task:
+1. Grep GameIocLifetime and Register( in scripts, templates, and tests.
+2. If Scoped is unused, delete the enum value and the switch arm.
+3. An unknown lifetime must still throw.
+4. Update docs/guide/scripting if they describe Scoped.
+5. Run GameAssemblyContainerRegistrationTests. Build Scripting and Engine.
 
-Gotowe gdy: Singleton/Transient działają, Scoped nie jest częścią API.
+Done when: Singleton/Transient still work, and Scoped is not part of the API.
 ```

@@ -1,25 +1,25 @@
-# 31 — Zwykły Exception bez serializacji
+# 31 — Plain Exception without serialization
 
 **Tag:** `shrink`  
-**Finding:** wyjątki renderera mają boilerplate `[Serializable]` i konstruktory SerializationInfo.  
-**Ścieżka:** `Engine/Renderer/Exceptions/RendererInitializationException.cs`
+**Finding:** renderer exceptions have `[Serializable]` boilerplate and SerializationInfo constructors.  
+**Path:** `Engine/Renderer/Exceptions/RendererInitializationException.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: RendererInitializationException ma być zwykłym Exception. Jeśli finding 16 jeszcze nie wszedł i RenderingException nadal istnieje, jego też uprość albo usuń zgodnie z tamtym findingiem — nie rób obu PR-ów naraz, jeśli tamten już usunął RenderingException.
+Do a ponytail fix: RendererInitializationException should be a plain Exception. If finding 16 has not landed and RenderingException still exists, simplify it too or delete it per that finding — do not do both PRs at once if the other already deleted RenderingException.
 
-Kontekst:
-- RendererInitializationException : Exception z [Serializable], pustym ctor, ctor(message), ctor(message, inner), protected ctor(SerializationInfo, StreamingContext)
-- .NET 10 nie wymaga binarnej serializacji wyjątków
+Context:
+- RendererInitializationException : Exception with [Serializable], empty ctor, ctor(message), ctor(message, inner), protected ctor(SerializationInfo, StreamingContext)
+- .NET 10 does not need binary exception serialization
 - Call sites: SilkNetGraphicsContext, Graphics2D, OpenGLRendererApi
-- Test: GraphicsContextFailureTests oczekuje RendererInitializationException
+- Test: GraphicsContextFailureTests expects RendererInitializationException
 
-Zadanie:
-1. Przeczytaj RendererInitializationException i call sites.
-2. Zostaw klasę i trzy zwykłe konstruktory (default, message, message+inner). Usuń [Serializable], SerializationInfo ctor i using System.Runtime.Serialization.
-3. Nie zmieniaj komunikatów ani typów rzucanych.
-4. Uruchom GraphicsContextFailureTests. Zbuduj Engine.
+Task:
+1. Read RendererInitializationException and the call sites.
+2. Keep the class and the three normal constructors (default, message, message+inner). Remove [Serializable], the SerializationInfo ctor, and using System.Runtime.Serialization.
+3. Do not change messages or thrown types.
+4. Run GraphicsContextFailureTests. Build Engine.
 
-Gotowe gdy: inicjalizacja GL nadal rzuca RendererInitializationException, bez ceremonii serializacji.
+Done when: GL init still throws RendererInitializationException, without serialization ceremony.
 ```

@@ -1,27 +1,27 @@
-# 09 — Benchmark używa pickera folderów z Editora
+# 09 — Benchmark reuses the Editor folder picker
 
 **Tag:** `shrink`  
-**Finding:** Benchmark kopiuje folder picker Editora.  
-**Ścieżka:** `Benchmark/Platform/`
+**Finding:** Benchmark copies the Editor folder picker.  
+**Path:** `Benchmark/Platform/`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: Benchmark nie powinien utrzymywać własnej kopii folder pickera.
+Do a ponytail fix: Benchmark should not keep its own copy of the folder picker.
 
-Kontekst:
+Context:
 - Editor/Platform: FilePicker, FolderPicker, WindowsFilePicker(+Unsupported), WindowsFolderPicker(+Unsupported)
-- Benchmark/Platform: FolderPicker.cs, WindowsFolderPicker.cs, WindowsFolderPicker.Unsupported.cs — ten sam wzorzec FolderBrowserEx na Windows
-- Benchmark.csproj NIE referencjonuje Editor.csproj. Ma UseWindowsForms i FolderBrowserEx na Windows, jak Editor.
-- Benchmark nie potrzebuje file pickera, tylko folder pickera.
+- Benchmark/Platform: FolderPicker.cs, WindowsFolderPicker.cs, WindowsFolderPicker.Unsupported.cs — same FolderBrowserEx pattern on Windows
+- Benchmark.csproj does NOT reference Editor.csproj. It has UseWindowsForms and FolderBrowserEx on Windows, like Editor.
+- Benchmark needs the folder picker, not the file picker.
 
-Zadanie:
-1. Porównaj pliki pickera w Editor/Platform i Benchmark/Platform.
-2. Najmniejszy działający ruch: Benchmark kompiluje pliki Editora przez Compile Include Link, bez referencji całego Editora. Jeśli to się gryzie z namespace Editor.Platform, zmień using w Benchmark — nie przenoś całego Editora.
-3. Alternatywa tylko jeśli linkowanie nie działa: wspólny mały zestaw plików. Nie twórz nowego projektu, jeśli link wystarczy.
-4. Usuń zduplikowane pliki z Benchmark/Platform.
-5. Zostaw FolderBrowserEx na Windows w Benchmark, jeśli picker nadal go używa.
-6. Zbuduj Benchmark i Editor na tej maszynie.
+Task:
+1. Compare the picker files in Editor/Platform and Benchmark/Platform.
+2. Smallest working move: Benchmark compiles the Editor files via Compile Include Link, without referencing all of Editor. If that clashes with the Editor.Platform namespace, change the using in Benchmark — do not move all of Editor.
+3. Alternative only if linking fails: a small shared set of files. Do not create a new project if the link is enough.
+4. Delete the duplicated files from Benchmark/Platform.
+5. Keep FolderBrowserEx on Windows in Benchmark if the picker still uses it.
+6. Build Benchmark and Editor on this machine.
 
-Gotowe gdy: Benchmark otwiera folder tym samym kodem co Editor, bez kopii w Benchmark/Platform.
+Done when: Benchmark opens a folder with the same code as Editor, with no copy under Benchmark/Platform.
 ```

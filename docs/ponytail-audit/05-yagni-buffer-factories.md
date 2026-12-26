@@ -1,30 +1,30 @@
-# 05 — Usuń pass-through factory buforów
+# 05 — Remove pass-through buffer factories
 
 **Tag:** `yagni`  
-**Finding:** `IVertexBufferFactory` / `IIndexBufferFactory` / `IVertexArrayFactory` tylko robią `new OpenGL*()`.  
-**Ścieżki:** `Engine/Platform/OpenGL/VertexBufferFactory.cs`, `IndexBufferFactory.cs`, `VertexArrayFactory.cs`
+**Finding:** `IVertexBufferFactory` / `IIndexBufferFactory` / `IVertexArrayFactory` only `new OpenGL*()`.  
+**Paths:** `Engine/Platform/OpenGL/VertexBufferFactory.cs`, `IndexBufferFactory.cs`, `VertexArrayFactory.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń pass-through factory buforów wierzchołków/indeksów/VAO. Nie ruszaj ShaderFactory, TextureFactory, MeshFactory, ModelFactory, FrameBufferFactory — one robią cache albo presety.
+Do a ponytail fix: remove the pass-through vertex/index/VAO buffer factories. Do not touch ShaderFactory, TextureFactory, MeshFactory, ModelFactory, or FrameBufferFactory — those cache or build presets.
 
-Kontekst:
+Context:
 - VertexBufferFactory.Create → new OpenGLVertexBuffer(...)
 - IndexBufferFactory.Create → new OpenGLIndexBuffer(...)
 - VertexArrayFactory.Create → new OpenGLVertexArray()
-- Interfejsy: Engine/Renderer/Buffers/IVertexBufferFactory.cs, IIndexBufferFactory.cs, Engine/Renderer/Buffers/VertexArray/IVertexArrayFactory.cs
-- Rejestracja: Engine/Core/DI/EngineIoCContainer.RegisterFactories
-- Call sites m.in. Graphics2D, Graphics3D, Mesh, MeshFactory, ModelFactory, SceneRenderPipeline, passy, EditorViewport, Benchmark, HeadlessGraphicsContextFixture
-- Testy mocno mockują te factory (NSubstitute) i StaticMeshMergingTests ma ThrowingVertexArrayFactory
+- Interfaces: Engine/Renderer/Buffers/IVertexBufferFactory.cs, IIndexBufferFactory.cs, Engine/Renderer/Buffers/VertexArray/IVertexArrayFactory.cs
+- Registration: Engine/Core/DI/EngineIoCContainer.RegisterFactories
+- Call sites include Graphics2D, Graphics3D, Mesh, MeshFactory, ModelFactory, SceneRenderPipeline, passes, EditorViewport, Benchmark, HeadlessGraphicsContextFixture
+- Tests heavily mock these factories (NSubstitute), and StaticMeshMergingTests has ThrowingVertexArrayFactory
 
-Zadanie:
-1. Grep wszystkich użyć trzech factory i ich interfejsów, łącznie z testami i Benchmark.
-2. W produkcji twórz OpenGLVertexBuffer / OpenGLIndexBuffer / OpenGLVertexArray bezpośrednio albo przez istniejące typy GL, bez nowej abstrakcji.
-3. Engine core nie może zacząć importować Silk.NET.OpenGL. Jeśli dziś factory izoluje GL od Engine/, zostaw tworzenie po stronie Platform/OpenGL (np. metody na OpenGLRendererApi albo istniejący fabryczny typ, który już jest w Platform). Najkrótsza droga, która nie łamie granicy IRendererAPI.
-4. Usuń martwe interfejsy, implementacje i rejestracje DI.
-5. Zaktualizuj testy: mockuj IRendererAPI / IFrameBuffer albo używaj prawdziwych factory GL w graphics fixtures. Usuń ThrowingVertexArrayFactory jeśli da się rzucić inaczej bez nowej warstwy.
-6. Zbuduj solucję. Uruchom Engine.Tests, Engine.GraphicsTests, Editor.Tests.
+Task:
+1. Grep every use of the three factories and their interfaces, including tests and Benchmark.
+2. In production, create OpenGLVertexBuffer / OpenGLIndexBuffer / OpenGLVertexArray directly or through existing GL types, without a new abstraction.
+3. Engine core must not start importing Silk.NET.OpenGL. If the factories currently isolate GL from Engine/, keep creation on the Platform/OpenGL side (for example methods on OpenGLRendererApi, or an existing factory type already in Platform). Shortest path that does not break the IRendererAPI boundary.
+4. Delete the dead interfaces, implementations, and DI registrations.
+5. Update tests: mock IRendererAPI / IFrameBuffer, or use real GL factories in graphics fixtures. Remove ThrowingVertexArrayFactory if the throw can happen another way without a new layer.
+6. Build the solution. Run Engine.Tests, Engine.GraphicsTests, Editor.Tests.
 
-Gotowe gdy: nie ma IVertexBufferFactory/IIndexBufferFactory/IVertexArrayFactory, a rysowanie 2D/3D i testy przechodzą.
+Done when: IVertexBufferFactory/IIndexBufferFactory/IVertexArrayFactory are gone, and 2D/3D drawing plus tests pass.
 ```

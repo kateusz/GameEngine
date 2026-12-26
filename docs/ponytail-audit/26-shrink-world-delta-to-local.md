@@ -1,26 +1,26 @@
-# 26 — Wspólny WorldDeltaToLocal
+# 26 — Shared WorldDeltaToLocal
 
 **Tag:** `shrink`  
-**Finding:** `MoveTool` i `ScaleTool` duplikują `WorldDeltaToLocal`.  
-**Ścieżka:** `Editor/Features/Viewport/Tools/MoveTool.cs`
+**Finding:** `MoveTool` and `ScaleTool` duplicate `WorldDeltaToLocal`.  
+**Path:** `Editor/Features/Viewport/Tools/MoveTool.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: jedna kopia WorldDeltaToLocal dla narzędzi viewportu.
+Do a ponytail fix: one copy of WorldDeltaToLocal for viewport tools.
 
-Kontekst:
-- Editor/Features/Viewport/Tools/MoveTool.cs i ScaleTool.cs mają identyczne private static WorldDeltaToLocal oraz ToLocal
-- Matematyka: world = local * parentWorld; delta świata mapowana do parent-local przez odwrotności macierzy
-- ImGuizmo na Windows omija tę ścieżkę; fallback 2D nadal jej używa na macOS
-- Nie scalaj całych Move/Scale/Rotate — różnią się osiami i uchwytami
+Context:
+- Editor/Features/Viewport/Tools/MoveTool.cs and ScaleTool.cs have identical private static WorldDeltaToLocal and ToLocal
+- Math: world = local * parentWorld; world delta mapped into parent-local through matrix inverses
+- ImGuizmo on Windows skips this path; the 2D fallback still uses it on macOS
+- Do not merge whole Move/Scale/Rotate tools — they differ in axes and handles
 
-Zadanie:
-1. Przeczytaj obie metody w MoveTool i ScaleTool. Potwierdź, że są identyczne.
-2. Przenieś WorldDeltaToLocal (i ToLocal jeśli też identyczne) do istniejącego typu w Tools/ albo Gizmos/, np. obok TransformGizmoMath. Nie twórz nowego serwisu DI.
-3. MoveTool i ScaleTool wołają wspólną metodę.
-4. Nie zmieniaj zachowania drag.
-5. Zbuduj Editor. Jeśli są testy gizmo/tools, uruchom je.
+Task:
+1. Read both methods in MoveTool and ScaleTool. Confirm they are identical.
+2. Move WorldDeltaToLocal (and ToLocal if also identical) into an existing type under Tools/ or Gizmos/, for example next to TransformGizmoMath. Do not create a new DI service.
+3. MoveTool and ScaleTool call the shared method.
+4. Do not change drag behavior.
+5. Build Editor. If gizmo/tool tests exist, run them.
 
-Gotowe gdy: move i scale dają ten sam local delta, a duplikat zniknął.
+Done when: move and scale produce the same local delta, and the duplicate is gone.
 ```

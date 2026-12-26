@@ -1,30 +1,30 @@
-# 06 — Usuń warstwę ApiType / IRendererApiConfig
+# 06 — Remove the ApiType / IRendererApiConfig layer
 
 **Tag:** `yagni`  
-**Finding:** `ApiType` + `IRendererApiConfig` + fabryki okna/ImGui mają jeden backend.  
-**Ścieżka:** `Engine/Renderer/IRendererApiConfig.cs`
+**Finding:** `ApiType` + `IRendererApiConfig` + window/ImGui factories have one backend.  
+**Path:** `Engine/Renderer/IRendererApiConfig.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń spekulacyjną warstwę wyboru API renderera. Jest tylko Silk.NET + OpenGL.
+Do a ponytail fix: remove the speculative renderer API selection layer. There is only Silk.NET + OpenGL.
 
-Kontekst:
-- Engine/Renderer/ApiType.cs — None i SilkNet; None nieużywane
+Context:
+- Engine/Renderer/ApiType.cs — None and SilkNet; None is unused
 - Engine/Renderer/IRendererApiConfig.cs, RendererApiConfig.cs
-- DI zawsze: new RendererApiConfig(ApiType.SilkNet) w Engine/Core/DI/EngineIoCContainer.cs
-- Engine/Platform/SilkNet/GameWindowFactory.cs + Engine/Core/Window/IGameWindowFactory.cs — switch z jednym case, potem NotSupportedException
-- Ui.ImGui/ImGuiLayerFactory.cs + IImGuiLayerFactory — to samo
-- Rejestracja IGameWindow idzie factory.Create(); ImGuiIoCContainer tak samo dla IImGuiLayer
-- IRendererAPI / OpenGLRendererApi ZOSTAJĄ — to granica platformy, nie ten finding
+- DI always does: new RendererApiConfig(ApiType.SilkNet) in Engine/Core/DI/EngineIoCContainer.cs
+- Engine/Platform/SilkNet/GameWindowFactory.cs + Engine/Core/Window/IGameWindowFactory.cs — switch with one case, then NotSupportedException
+- Ui.ImGui/ImGuiLayerFactory.cs + IImGuiLayerFactory — same pattern
+- IGameWindow registration goes through factory.Create(); ImGuiIoCContainer does the same for IImGuiLayer
+- KEEP IRendererAPI / OpenGLRendererApi — that is the platform boundary, not this finding
 
-Zadanie:
+Task:
 1. Grep ApiType, IRendererApiConfig, RendererApiConfig, IGameWindowFactory, GameWindowFactory, IImGuiLayerFactory, ImGuiLayerFactory.
-2. Rejestruj SilkNetGameWindow i SilkNetImGuiLayer bezpośrednio jako singletony.
-3. Usuń enum, config, interfejsy factory i klasy factory, jeśli po zmianie nic ich nie używa.
-4. Zaktualizuj docs/architecture/dependency-injection.md i inne docs, które opisują IRendererApiConfig / ApiType.
-5. Nie dodawaj drugiego backendu. Nie ruszaj IRendererAPI.
-6. Zbuduj Engine, Editor, Runtime, Sandbox, Benchmark, Ui.ImGui.
+2. Register SilkNetGameWindow and SilkNetImGuiLayer directly as singletons.
+3. Delete the enum, config, factory interfaces, and factory classes if nothing uses them after the change.
+4. Update docs/architecture/dependency-injection.md and any other docs that describe IRendererApiConfig / ApiType.
+5. Do not add a second backend. Do not touch IRendererAPI.
+6. Build Engine, Editor, Runtime, Sandbox, Benchmark, Ui.ImGui.
 
-Gotowe gdy: okno i ImGui wstają bez ApiType, a w DI nie ma IRendererApiConfig.
+Done when: the window and ImGui start without ApiType, and DI has no IRendererApiConfig.
 ```

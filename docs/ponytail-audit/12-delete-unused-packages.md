@@ -1,28 +1,28 @@
-# 12 — Usuń martwe paczki NuGet
+# 12 — Delete unused NuGet packages
 
 **Tag:** `delete`  
-**Finding:** nieużywane paczki: CSharpFunctionalExtensions, ZLinq, Silk.NET.OpenAL.Extensions.*, Editor StbImageSharp, ECS.Tests Bogus.  
-**Ścieżka:** `Engine/Engine.csproj`
+**Finding:** unused packages: CSharpFunctionalExtensions, ZLinq, Silk.NET.OpenAL.Extensions.*, Editor StbImageSharp, ECS.Tests Bogus.  
+**Path:** `Engine/Engine.csproj`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń nieużywane PackageReference. Nie ruszaj paczek, które mają callery.
+Do a ponytail fix: remove unused PackageReference entries. Do not touch packages that have callers.
 
-Kontekst (zweryfikuj greppem przed usunięciem):
-- CSharpFunctionalExtensions w Engine/Engine.csproj — zero using / Result / Maybe w .cs
-- ZLinq w Engine/Engine.csproj — jedyne użycie: Editor/ComponentEditors/Audio/AudioSourceComponentEditor.cs, linia AsValueEnumerable().Any(...). Zamień na zwykłe .Any(...) i usuń using ZLinq. Nie przenoś ZLinq do Editor.
-- Silk.NET.OpenAL.Extensions.EXT i Silk.NET.OpenAL.Extensions.Soft w Engine.csproj — EFX idzie przez AL.GetProcAddress, brak usingów Extensions
-- StbImageSharp w Editor/Editor.csproj — Editor nie dekoduje obrazów; robi to Engine/Platform/OpenGL/TextureFileDecoder.cs
-- Bogus w tests/ECS.Tests/ECS.Tests.csproj — brak Faker/Bogus w ECS.Tests. NIE usuwaj Bogus z Engine.Tests — tam Faker jest używany.
+Context (verify with grep before deleting):
+- CSharpFunctionalExtensions in Engine/Engine.csproj — zero using / Result / Maybe in .cs
+- ZLinq in Engine/Engine.csproj — only use: Editor/ComponentEditors/Audio/AudioSourceComponentEditor.cs, AsValueEnumerable().Any(...). Replace with plain .Any(...) and remove using ZLinq. Do not move ZLinq to Editor.
+- Silk.NET.OpenAL.Extensions.EXT and Silk.NET.OpenAL.Extensions.Soft in Engine.csproj — EFX goes through AL.GetProcAddress; no Extensions usings
+- StbImageSharp in Editor/Editor.csproj — Editor does not decode images; Engine/Platform/OpenGL/TextureFileDecoder.cs does
+- Bogus in tests/ECS.Tests/ECS.Tests.csproj — no Faker/Bogus in ECS.Tests. Do NOT remove Bogus from Engine.Tests — Faker is used there.
 
-Zostaw: Pfim, StbImageSharp w Engine, NVorbis, BCnEncoder.Net, MeshOptimizer, DryIoc, Serilog, Silk.NET.OpenGL/Windowing/Input/Assimp/OpenAL, OpenAL.Soft, Box2D, FolderBrowserEx.
+Keep: Pfim, StbImageSharp in Engine, NVorbis, BCnEncoder.Net, MeshOptimizer, DryIoc, Serilog, Silk.NET.OpenGL/Windowing/Input/Assimp/OpenAL, OpenAL.Soft, Box2D, FolderBrowserEx.
 
-Zadanie:
-1. Grep każdej paczki. Jeśli znajdziesz prawdziwe użycie, zostaw ją i napisz to w podsumowaniu.
-2. Zamień ZLinq Any na LINQ.
-3. Usuń martwe PackageReference.
-4. dotnet restore && dotnet build. Uruchom ECS.Tests i test AudioSource jeśli jest.
+Task:
+1. Grep each package. If you find a real use, keep it and say so in the summary.
+2. Replace the ZLinq Any with LINQ.
+3. Remove the dead PackageReference entries.
+4. dotnet restore && dotnet build. Run ECS.Tests and the AudioSource test if it exists.
 
-Gotowe gdy: solucja się buduje bez tych paczek, a dekodowanie tekstur i EFX działają jak wcześniej.
+Done when: the solution builds without those packages, and texture decode plus EFX still work.
 ```

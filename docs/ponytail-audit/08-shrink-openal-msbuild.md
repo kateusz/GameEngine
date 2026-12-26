@@ -1,29 +1,29 @@
-# 08 — Wspólny MSBuild dla OpenAL Soft
+# 08 — Shared MSBuild for OpenAL Soft
 
 **Tag:** `shrink`  
-**Finding:** targety kopiowania OpenAL Soft są powielone w csproj hostów.  
-**Ścieżka:** `Engine/Engine.csproj`
+**Finding:** OpenAL Soft copy targets are duplicated across host `.csproj` files.  
+**Path:** `Engine/Engine.csproj`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: jeden wspólny plik MSBuild do kopiowania natywnego OpenAL Soft. Nie zmieniaj które biblioteki są kopiowane.
+Do a ponytail fix: one shared MSBuild file for copying native OpenAL Soft. Do not change which libraries get copied.
 
-Kontekst:
-- Engine/Engine.csproj, Editor/Editor.csproj, Sandbox/Sandbox.csproj kopiują CopyOpenALNative (Windows) i CopyOpenALSoftMacOS
-- Benchmark/Benchmark.csproj ma tylko Windows CopyOpenALNative
-- Runtime/Runtime.csproj ma CopyOpenALNative oraz AddOpenALToPublish (Windows NuGet, Linux native/openal-soft, macOS Homebrew)
-- Engine ma już Engine/Engine.Shaders.props importowany przez hosty — ten sam wzorzec
-- Ścieżki Windows: USERPROFILE\.nuget\packages\openal.soft\1.23.1\... albo NuGetPackageRoot w publish
-- macOS: /opt/homebrew/... i /usr/local/...
+Context:
+- Engine/Engine.csproj, Editor/Editor.csproj, Sandbox/Sandbox.csproj copy CopyOpenALNative (Windows) and CopyOpenALSoftMacOS
+- Benchmark/Benchmark.csproj has only Windows CopyOpenALNative
+- Runtime/Runtime.csproj has CopyOpenALNative plus AddOpenALToPublish (Windows NuGet, Linux native/openal-soft, macOS Homebrew)
+- Engine already has Engine/Engine.Shaders.props imported by hosts — same pattern
+- Windows paths: USERPROFILE\.nuget\packages\openal.soft\1.23.1\... or NuGetPackageRoot on publish
+- macOS: /opt/homebrew/... and /usr/local/...
 - Linux publish: native/openal-soft/$(RuntimeIdentifier)/libopenal.so.1
 
-Zadanie:
-1. Przeczytaj wszystkie bloki OpenAL w wymienionych csproj. Zachowaj różnice host vs publish.
-2. Wydziel wspólne targety do jednego .props (np. Engine/OpenAL.Native.props). Hosty importują plik. Publish-specific target może zostać w Runtime albo w tym samym props pod warunkiem RuntimeIdentifier.
-3. Usuń zduplikowane targety z csproj.
-4. Nie zmieniaj wersji OpenAL.Soft ani vendored Linux binary.
-5. Zbuduj Engine, Editor, Runtime, Sandbox, Benchmark na tej maszynie. Jeśli publish targetów nie da się odpalić, przynajmniej upewnij się, że Runtime.csproj nadal definiuje AddOpenALToPublish z tymi samymi ścieżkami.
+Task:
+1. Read every OpenAL block in the listed csproj files. Keep host vs publish differences.
+2. Extract shared targets into one .props file (for example Engine/OpenAL.Native.props). Hosts import it. The publish-specific target may stay in Runtime or in the same props under a RuntimeIdentifier condition.
+3. Remove the duplicated targets from the csproj files.
+4. Do not change the OpenAL.Soft version or the vendored Linux binary.
+5. Build Engine, Editor, Runtime, Sandbox, Benchmark on this machine. If publish targets cannot run, at least confirm Runtime.csproj still defines AddOpenALToPublish with the same paths.
 
-Gotowe gdy: każdy host nadal dostaje OpenAL, a logika copy żyje w jednym props.
+Done when: every host still gets OpenAL, and the copy logic lives in one props file.
 ```

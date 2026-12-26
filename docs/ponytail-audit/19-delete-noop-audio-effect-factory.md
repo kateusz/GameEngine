@@ -1,26 +1,26 @@
-# 19 — Usuń NoOpAudioEffectFactory
+# 19 — Delete NoOpAudioEffectFactory
 
 **Tag:** `delete`  
-**Finding:** `NoOpAudioEffectFactory` nie jest zarejestrowany; OpenAL factory już zwraca `NoOpAudioEffect`.  
-**Ścieżka:** `Engine/Audio/NoOpAudioEffectFactory.cs`
+**Finding:** `NoOpAudioEffectFactory` is not registered; the OpenAL factory already returns `NoOpAudioEffect`.  
+**Path:** `Engine/Audio/NoOpAudioEffectFactory.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń martwą NoOpAudioEffectFactory. Zostaw NoOpAudioEffect.
+Do a ponytail fix: delete the dead NoOpAudioEffectFactory. Keep NoOpAudioEffect.
 
-Kontekst:
-- Engine/Audio/NoOpAudioEffectFactory.cs — 8 linii, CreateEffect → new NoOpAudioEffect(type)
-- Grep nazwy klasy trafia tylko w ten plik
-- DI rejestruje IAudioEffectFactory → OpenALAudioEffectFactory
-- OpenALAudioEffectFactory przy braku EFX albo błędzie tworzenia zwraca NoOpAudioEffect
-- NoOpAudioEffect JEST używany — nie usuwaj
+Context:
+- Engine/Audio/NoOpAudioEffectFactory.cs — 8 lines, CreateEffect → new NoOpAudioEffect(type)
+- Grep of the class name hits only this file
+- DI registers IAudioEffectFactory → OpenALAudioEffectFactory
+- OpenALAudioEffectFactory returns NoOpAudioEffect when EFX is missing or effect creation fails
+- NoOpAudioEffect IS used — do not delete it
 
-Zadanie:
+Task:
 1. Grep NoOpAudioEffectFactory.
-2. Usuń Engine/Audio/NoOpAudioEffectFactory.cs.
-3. Nie zmieniaj fallbacku w OpenALAudioEffectFactory.
-4. Zbuduj Engine.
+2. Delete Engine/Audio/NoOpAudioEffectFactory.cs.
+3. Do not change the fallback in OpenALAudioEffectFactory.
+4. Build Engine.
 
-Gotowe gdy: fabryka no-op zniknęła, a efekty nadal spadają do NoOpAudioEffect gdy EFX nie działa.
+Done when: the no-op factory is gone, and effects still fall back to NoOpAudioEffect when EFX is unavailable.
 ```

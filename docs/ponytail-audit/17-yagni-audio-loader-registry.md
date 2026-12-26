@@ -1,26 +1,26 @@
-# 17 — Stała tablica loaderów audio
+# 17 — Fixed audio loader table
 
 **Tag:** `yagni`  
-**Finding:** `RegisterLoader` / `UnregisterLoader` nie mają callerów.  
-**Ścieżka:** `Engine/Audio/AudioLoaderRegistry.cs`
+**Finding:** `RegisterLoader` / `UnregisterLoader` have no callers.  
+**Path:** `Engine/Audio/AudioLoaderRegistry.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: AudioLoaderRegistry ma być stałą tablicą wav/ogg, bez plugin API.
+Do a ponytail fix: AudioLoaderRegistry should be a fixed wav/ogg table, with no plugin API.
 
-Kontekst:
-- Engine/Audio/AudioLoaderRegistry.cs startuje z WavLoader i OggLoader
-- RegisterLoader i UnregisterLoader nie są wołane nigdzie poza definicją
-- GetLoader / IsSupported / LoadAudio są używane przy dekodowaniu
-- docs/architecture/audio-system.md pisze "extensible via RegisterLoader"
+Context:
+- Engine/Audio/AudioLoaderRegistry.cs starts with WavLoader and OggLoader
+- RegisterLoader and UnregisterLoader are not called anywhere except the definition
+- GetLoader / IsSupported / LoadAudio are used during decode
+- docs/architecture/audio-system.md says "extensible via RegisterLoader"
 
-Zadanie:
+Task:
 1. Grep RegisterLoader, UnregisterLoader, AudioLoaderRegistry.
-2. Usuń RegisterLoader i UnregisterLoader. Zostaw wybór loadera po CanLoad.
-3. Loaders może zostać readonly listą dwóch instancji.
-4. Zaktualizuj docs/architecture/audio-system.md — bez zdania o rozszerzaniu przez RegisterLoader.
-5. Uruchom testy audio jeśli są. Zbuduj Engine.
+2. Delete RegisterLoader and UnregisterLoader. Keep loader selection by CanLoad.
+3. Loaders may stay a readonly list of the two instances.
+4. Update docs/architecture/audio-system.md — drop the RegisterLoader extensibility sentence.
+5. Run audio tests if they exist. Build Engine.
 
-Gotowe gdy: .wav i .ogg nadal się ładują, a rejestr nie udaje systemu pluginów.
+Done when: .wav and .ogg still load, and the registry no longer pretends to be a plugin system.
 ```

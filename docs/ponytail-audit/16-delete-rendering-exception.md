@@ -1,24 +1,24 @@
-# 16 — Usuń RenderingException
+# 16 — Delete RenderingException
 
 **Tag:** `delete`  
-**Finding:** `RenderingException` nigdy nie jest rzucany.  
-**Ścieżka:** `Engine/Renderer/Exceptions/RenderingException.cs`
+**Finding:** `RenderingException` is never thrown.  
+**Path:** `Engine/Renderer/Exceptions/RenderingException.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń martwy RenderingException. Nie ruszaj RendererInitializationException — ten jest używany.
+Do a ponytail fix: delete the dead RenderingException. Do not touch RendererInitializationException — that one is used.
 
-Kontekst:
-- Engine/Renderer/Exceptions/RenderingException.cs (~30 linii, [Serializable])
-- Grep RenderingException trafia tylko w definicję
-- RendererInitializationException jest rzucany z SilkNetGraphicsContext, Graphics2D, OpenGLRendererApi i testowany w GraphicsContextFailureTests
+Context:
+- Engine/Renderer/Exceptions/RenderingException.cs (~30 lines, [Serializable])
+- Grep RenderingException hits only the definition
+- RendererInitializationException is thrown from SilkNetGraphicsContext, Graphics2D, OpenGLRendererApi and tested in GraphicsContextFailureTests
 
-Zadanie:
-1. Grep RenderingException w repo.
-2. Jeśli zero użyć poza definicją, usuń plik.
-3. Jeśli katalog Exceptions zostanie z samym RendererInitializationException, zostaw katalog.
-4. Zbuduj Engine.
+Task:
+1. Grep RenderingException in the repo.
+2. If there are zero uses besides the definition, delete the file.
+3. If the Exceptions directory is left with only RendererInitializationException, keep the directory.
+4. Build Engine.
 
-Gotowe gdy: RenderingException nie istnieje, inicjalizacja renderera nadal rzuca RendererInitializationException.
+Done when: RenderingException does not exist, and renderer init still throws RendererInitializationException.
 ```

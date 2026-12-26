@@ -1,28 +1,28 @@
-# 15 — Field editory jako lambdy
+# 15 — Field editors as lambdas
 
 **Tag:** `shrink`  
-**Finding:** osiem klas IFieldEditor po jednym typie.  
-**Ścieżka:** `Editor/UI/FieldEditors/`
+**Finding:** eight one-type `IFieldEditor` classes.  
+**Path:** `Editor/UI/FieldEditors/`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: zetnij osiem klas field editorów do jednej rejestracji. Zachowaj wygląd inspektora skryptów.
+Do a ponytail fix: collapse the eight field editor classes into one registration. Keep the script inspector look.
 
-Kontekst:
+Context:
 - Editor/UI/FieldEditors/: IFieldEditor + Bool, Double, Float, Int, String, Vector2, Vector3, Vector4
-- Każdy prosty edytor to ~16 linii: ValueType + ImGui Draw
-- Vector* używają VectorPanel / MultiField.SameFloat
-- UIPropertyRenderer(IEnumerable<IFieldEditor>) buduje słownik po Type
-- EditorIoCContainer robi RegisterMany dla każdej klasy
-- IFieldEditor istnieje, bo typy są odkrywane dla pól skryptów — nie usuwaj strategii, jeśli UIPropertyRenderer jej potrzebuje. Możesz zostawić interfejs i jedną klasę z tablicą lambd.
+- Each simple editor is ~16 lines: ValueType + ImGui Draw
+- Vector* use VectorPanel / MultiField.SameFloat
+- UIPropertyRenderer(IEnumerable<IFieldEditor>) builds a dictionary by Type
+- EditorIoCContainer does RegisterMany for each class
+- IFieldEditor exists because script fields are discovered by type — do not delete the strategy if UIPropertyRenderer needs it. You may keep the interface and one class with a table of lambdas.
 
-Zadanie:
-1. Przeczytaj UIPropertyRenderer i wszystkie FieldEditors.
-2. Zastąp osiem klas jedną rejestracją (słownik Type → Draw). Zachowaj zachowanie: DragFloat/DragInt/Checkbox/InputDouble/InputText, VectorPanel dla wektorów, MaxTextInputLength dla string.
-3. Zaktualizuj EditorIoCContainer.
-4. Nie zmieniaj ComponentEditors ani layoutu inspektora komponentów, chyba że też biorą IFieldEditor.
-5. Zbuduj Editor. Jeśli są testy field editorów / property renderer, uruchom je.
+Task:
+1. Read UIPropertyRenderer and every FieldEditor.
+2. Replace the eight classes with one registration (Type → Draw dictionary). Keep behavior: DragFloat/DragInt/Checkbox/InputDouble/InputText, VectorPanel for vectors, MaxTextInputLength for strings.
+3. Update EditorIoCContainer.
+4. Do not change ComponentEditors or the component inspector layout unless they also take IFieldEditor.
+5. Build Editor. If field editor / property renderer tests exist, run them.
 
-Gotowe gdy: inspektor pól skryptu rysuje te same kontrolki, a folder FieldEditors nie ma ośmiu prawie pustych klas.
+Done when: the script field inspector draws the same controls, and FieldEditors is not eight nearly empty classes.
 ```

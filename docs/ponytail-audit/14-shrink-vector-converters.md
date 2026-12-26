@@ -1,27 +1,27 @@
-# 14 — Jeden konwerter JSON wektorów
+# 14 — One JSON vector converter
 
 **Tag:** `shrink`  
-**Finding:** trzy prawie identyczne Vector2/3/4Converter.  
-**Ścieżka:** `Engine/Scene/Serializer/Vector2Converter.cs`
+**Finding:** three near-copy Vector2/3/4Converter classes.  
+**Path:** `Engine/Scene/Serializer/Vector2Converter.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: scal konwertery JSON Vector2/Vector3/Vector4. Format scen musi zostać [x,y] / [x,y,z] / [x,y,z,w], a NaN/Infinity przy zapisie nadal ma iść jako 0.
+Do a ponytail fix: merge the Vector2/Vector3/Vector4 JSON converters. Scene format must stay [x,y] / [x,y,z] / [x,y,z,w], and NaN/Infinity on write must still become 0.
 
-Kontekst:
+Context:
 - Engine/Scene/Serializer/Vector2Converter.cs, Vector3Converter.cs, Vector4Converter.cs
-- Rejestracja w SerializerOptions
-- Vector4Converter jest public, V2/V3 internal — po scaleniu zachowaj widoczność wymaganą przez callery
-- System.Text.Json nie ma wbudowanych konwerterów Vector* — NIE usuwaj konwersji, tylko duplikację
-- Testy: tests/Engine.Tests/SerializationTests.cs
+- Registered in SerializerOptions
+- Vector4Converter is public, V2/V3 are internal — after the merge, keep the visibility callers need
+- System.Text.Json has no built-in Vector* converters — do NOT delete conversion, only the duplication
+- Tests: tests/Engine.Tests/SerializationTests.cs
 
-Zadanie:
-1. Przeczytaj trzy konwertery i SerializerOptions.
-2. Zastąp je jednym internal helperem/konwerterem z parametrem liczby składowych, albo trzema cienkimi klasami wołającymi wspólną Read/Write. Wybierz mniejszy diff.
-3. Zachowaj błąd "Expected start of array" i sanityzację NaN/Infinity.
-4. Nie zmieniaj JSON scen ani prefabów.
-5. Uruchom SerializationTests i testy serializacji scen.
+Task:
+1. Read the three converters and SerializerOptions.
+2. Replace them with one internal helper/converter parameterized by component count, or three thin classes that call shared Read/Write. Pick the smaller diff.
+3. Keep the "Expected start of array" error and NaN/Infinity sanitization.
+4. Do not change scene or prefab JSON.
+5. Run SerializationTests and scene serialization tests.
 
-Gotowe gdy: roundtrip wektorów jest identyczny, a trzy kopie Read/Write zniknęły.
+Done when: vector roundtrip is identical, and the three Read/Write copies are gone.
 ```

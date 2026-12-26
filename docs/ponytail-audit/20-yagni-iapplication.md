@@ -1,27 +1,27 @@
-# 20 — Usuń IApplication
+# 20 — Delete IApplication
 
 **Tag:** `yagni`  
-**Finding:** `IApplication` ma jednego abstract implementera i nikt nie resolve'uje go z DI.  
-**Ścieżka:** `Engine/Core/IApplication.cs`
+**Finding:** `IApplication` has one abstract implementer and nobody resolves it from DI.  
+**Path:** `Engine/Core/IApplication.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń IApplication. Hosty mają używać klasy Application.
+Do a ponytail fix: delete IApplication. Hosts should use the Application class.
 
-Kontekst:
+Context:
 - Engine/Core/IApplication.cs — Run, PushLayer, PushOverlay
 - Application : IApplication
-- Hosty: Editor, RuntimeApplication, SandboxApplication, BenchmarkApplication — dziedziczą Application i wołają PushLayer na konkretnej klasie
-- DI resolve'uje konkretne Application subclass, nie IApplication
-- docs/architecture/game-loop.md opisuje IApplication
+- Hosts: Editor, RuntimeApplication, SandboxApplication, BenchmarkApplication — inherit Application and call PushLayer on the concrete class
+- DI resolves concrete Application subclasses, not IApplication
+- docs/architecture/game-loop.md describes IApplication
 
-Zadanie:
-1. Grep IApplication w kodzie i docs.
-2. Zdejmij implementację interfejsu z Application i usuń IApplication.cs.
-3. Zaktualizuj docs/architecture/game-loop.md i module-map jeśli wskazują IApplication.
-4. Nie zmieniaj pętli klatek, layer stack ani hostów poza usunięciem interfejsu.
-5. Zbuduj Engine, Editor, Runtime, Sandbox, Benchmark.
+Task:
+1. Grep IApplication in code and docs.
+2. Remove the interface from Application and delete IApplication.cs.
+3. Update docs/architecture/game-loop.md and the module map if they point at IApplication.
+4. Do not change the frame loop, layer stack, or hosts beyond removing the interface.
+5. Build Engine, Editor, Runtime, Sandbox, Benchmark.
 
-Gotowe gdy: hosty nadal PushLayer/Run na Application, a IApplication nie istnieje.
+Done when: hosts still PushLayer/Run on Application, and IApplication does not exist.
 ```

@@ -1,27 +1,27 @@
-# 25 — OperatingSystem zamiast OSInfo
+# 25 — OperatingSystem instead of OSInfo
 
 **Tag:** `native`  
-**Finding:** `OSInfo` owija `RuntimeInformation`.  
-**Ścieżka:** `Engine/Platform/OSInfo.cs`
+**Finding:** `OSInfo` wraps `RuntimeInformation`.  
+**Path:** `Engine/Platform/OSInfo.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń OSInfo i wołaj OperatingSystem / RuntimeInformation bezpośrednio.
+Do a ponytail fix: delete OSInfo and call OperatingSystem / RuntimeInformation directly.
 
-Kontekst:
+Context:
 - Engine/Platform/OSInfo.cs — IsWindows, IsMacOS, OSDescription, OSArchitecture
-- OSDescription i OSArchitecture nie mają callerów
+- OSDescription and OSArchitecture have no callers
 - IsWindows/IsMacOS: PathBuilder, Editor FilePicker/FolderPicker, NewProjectPopup
-- PlatformDetection już używa OperatingSystem.IsWindows/IsMacOS/IsLinux
-- OSInfo jest internal w Engine; Editor go widzi? Sprawdź InternalsVisibleTo / public. Jeśli Editor używa OSInfo, Engine musi nadal eksportować potrzebne API ALBO Editor woła OperatingSystem sam — Editor może użyć OperatingSystem bez OSInfo.
+- PlatformDetection already uses OperatingSystem.IsWindows/IsMacOS/IsLinux
+- OSInfo is internal in Engine; check whether Editor can see it via InternalsVisibleTo / public. If Editor uses OSInfo, Engine must keep exporting the needed API OR Editor calls OperatingSystem itself — Editor can use OperatingSystem without OSInfo.
 
-Zadanie:
+Task:
 1. Grep OSInfo.
-2. W każdym call site użyj OperatingSystem.IsWindows() / IsMacOS().
-3. Usuń OSInfo.cs.
-4. PathBuilder.NormalizeSlashes ma zachować obecne zachowanie slashy na Windows i macOS.
-5. Zbuduj Engine i Editor.
+2. At every call site use OperatingSystem.IsWindows() / IsMacOS().
+3. Delete OSInfo.cs.
+4. PathBuilder.NormalizeSlashes must keep current slash behavior on Windows and macOS.
+5. Build Engine and Editor.
 
-Gotowe gdy: pickery i PathBuilder zachowują się jak wcześniej, a OSInfo nie istnieje.
+Done when: pickers and PathBuilder behave as before, and OSInfo does not exist.
 ```

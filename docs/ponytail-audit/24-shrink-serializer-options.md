@@ -1,27 +1,27 @@
-# 24 — Rejestruj JsonSerializerOptions zamiast wrappera
+# 24 — Register JsonSerializerOptions instead of the wrapper
 
 **Tag:** `shrink`  
-**Finding:** `SerializerOptions` tylko owija `JsonSerializerOptions`.  
-**Ścieżka:** `Engine/Scene/Serializer/SerializerOptions.cs`
+**Finding:** `SerializerOptions` only wraps `JsonSerializerOptions`.  
+**Path:** `Engine/Scene/Serializer/SerializerOptions.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń wrapper SerializerOptions. DI ma dawać gotowe JsonSerializerOptions dla scen/prefabów.
+Do a ponytail fix: delete the SerializerOptions wrapper. DI should provide ready JsonSerializerOptions for scenes/prefabs.
 
-Kontekst:
-- Engine/Scene/Serializer/SerializerOptions.cs tworzy JsonSerializerOptions z WriteIndented, Vector2/3/4Converter, JsonStringEnumConverter, potem MakeReadOnly
+Context:
+- Engine/Scene/Serializer/SerializerOptions.cs creates JsonSerializerOptions with WriteIndented, Vector2/3/4Converter, JsonStringEnumConverter, then MakeReadOnly
 - DI: container.Register<SerializerOptions>(Reuse.Singleton)
-- SceneSerializer i PrefabSerializer biorą SerializerOptions i czytają .Options
-- Inne hosty mają własne JsonSerializerOptions (GameConfiguration, EditorPreferences) — nie scalaj ich z opcjami scen
+- SceneSerializer and PrefabSerializer take SerializerOptions and read .Options
+- Other hosts have their own JsonSerializerOptions (GameConfiguration, EditorPreferences) — do not merge those with scene options
 
-Zadanie:
+Task:
 1. Grep SerializerOptions.
-2. Zarejestruj JsonSerializerOptions (albo nazwaną instancję, jeśli kontener nie lubi gołego JsonSerializerOptions — wtedy najprostszy istniejący wzorzec, bez nowego typu jeśli się da).
-3. SceneSerializer / PrefabSerializer przyjmują JsonSerializerOptions.
-4. Usuń SerializerOptions.cs.
-5. Zachowaj konwertery i indented JSON.
-6. Uruchom SerializationTests, SceneSerializer* tests. Zbuduj Engine i Editor.
+2. Register JsonSerializerOptions (or a named instance if the container dislikes bare JsonSerializerOptions — then the simplest existing pattern, without a new type if possible).
+3. SceneSerializer / PrefabSerializer take JsonSerializerOptions.
+4. Delete SerializerOptions.cs.
+5. Keep the converters and indented JSON.
+6. Run SerializationTests and SceneSerializer* tests. Build Engine and Editor.
 
-Gotowe gdy: zapis/odczyt scen jest identyczny, a wrapper SerializerOptions nie istnieje.
+Done when: scene save/load is identical, and the SerializerOptions wrapper does not exist.
 ```

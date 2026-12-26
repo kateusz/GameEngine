@@ -1,25 +1,25 @@
-# 01 — Usuń martwe AudioUtils
+# 01 — Delete unused AudioUtils
 
 **Tag:** `delete`  
-**Finding:** `AudioUtils` i jego plik testów. Nic w produkcji tego nie woła.  
-**Ścieżka:** `Engine/Audio/AudioUtils.cs`
+**Finding:** `AudioUtils` and its test file. Nothing in production calls it.  
+**Path:** `Engine/Audio/AudioUtils.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń martwy kod AudioUtils. Nie refaktoruj audio. Nie dodawaj zamiennika.
+Do a ponytail fix: delete dead AudioUtils code. Do not refactor audio. Do not add a replacement.
 
-Kontekst:
-- Engine/Audio/AudioUtils.cs (~33 linie) ma DecibelToLinear, LinearToDecibel, SemitonesToPitch, PitchToSemitones, IsValidVolume, IsValidPitch.
-- Jedyne wywołania AudioUtils.* są w tests/Engine.Tests/Audio/AudioUtilsTests.cs (~543 linie).
-- Produkcja (OpenAL, AudioSystem, edytor) nie używa AudioUtils. InternalsVisibleTo("Engine.Tests") tylko tłumaczy, czemu testy widzą internal type.
+Context:
+- Engine/Audio/AudioUtils.cs (~33 lines) has DecibelToLinear, LinearToDecibel, SemitonesToPitch, PitchToSemitones, IsValidVolume, IsValidPitch.
+- The only AudioUtils.* calls are in tests/Engine.Tests/Audio/AudioUtilsTests.cs (~543 lines).
+- Production (OpenAL, AudioSystem, editor) does not use AudioUtils. InternalsVisibleTo("Engine.Tests") only explains why tests can see the internal type.
 
-Zadanie:
-1. Grep całego repo za AudioUtils i potwierdź, że poza tymi dwoma plikami nie ma użyć.
-2. Usuń Engine/Audio/AudioUtils.cs.
-3. Usuń tests/Engine.Tests/Audio/AudioUtilsTests.cs. Jeśli katalog Audio/ w testach zostanie pusty, usuń katalog.
-4. Nie ruszaj innych testów audio.
-5. Zbuduj Engine.Tests i upewnij się, że nic nie zależy od usuniętych plików.
+Task:
+1. Grep the whole repo for AudioUtils and confirm there are no uses outside those two files.
+2. Delete Engine/Audio/AudioUtils.cs.
+3. Delete tests/Engine.Tests/Audio/AudioUtilsTests.cs. If tests/Audio/ is then empty, delete the directory.
+4. Do not touch other audio tests.
+5. Build Engine.Tests and confirm nothing depends on the deleted files.
 
-Gotowe gdy: brak AudioUtils w repo, Engine i Engine.Tests się kompilują.
+Done when: AudioUtils is gone from the repo, and Engine plus Engine.Tests compile.
 ```

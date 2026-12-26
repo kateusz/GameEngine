@@ -1,24 +1,24 @@
-# 13 — Usuń Vector2Int
+# 13 — Delete Vector2Int
 
 **Tag:** `delete`  
-**Finding:** `Vector2Int` nie ma callerów.  
-**Ścieżka:** `Engine/Core/Vector2Int.cs`
+**Finding:** `Vector2Int` has no callers.  
+**Path:** `Engine/Core/Vector2Int.cs`
 
 ## Prompt
 
 ```
-Zrób ponytail fix: usuń martwy typ Vector2Int.
+Do a ponytail fix: delete the dead Vector2Int type.
 
-Kontekst:
-- Engine/Core/Vector2Int.cs (~53 linie z XML docs)
-- Grep Vector2Int w repo trafia tylko w ten plik
-- Silnik używa System.Numerics.Vector2 / Vector2D z Silk.NET gdzie trzeba
+Context:
+- Engine/Core/Vector2Int.cs (~53 lines with XML docs)
+- Grep Vector2Int in the repo hits only this file
+- The engine uses System.Numerics.Vector2 / Silk.NET Vector2D where needed
 
-Zadanie:
-1. Grep Vector2Int w całym repo, łącznie z docs i testami.
-2. Jeśli nadal zero użyć, usuń Engine/Core/Vector2Int.cs.
-3. Jeśli coś jednak używa, nie usuwaj i zgłoś call site.
-4. Zbuduj Engine.
+Task:
+1. Grep Vector2Int across the repo, including docs and tests.
+2. If there are still zero uses, delete Engine/Core/Vector2Int.cs.
+3. If something does use it, do not delete it and report the call site.
+4. Build Engine.
 
-Gotowe gdy: Vector2Int nie istnieje, build przechodzi.
+Done when: Vector2Int does not exist and the build passes.
 ```
