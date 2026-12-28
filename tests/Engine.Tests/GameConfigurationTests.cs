@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Engine.Core;
 using Shouldly;
+using Engine.Project;
 
 namespace Engine.Tests;
 

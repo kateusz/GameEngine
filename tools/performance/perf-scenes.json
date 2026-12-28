@@ -1,0 +1,19 @@
+{
+  "presets": {
+    "2d-batching": {
+      "scene": "2D:Profiling2D",
+      "count": 5000,
+      "dimension": "2d"
+    },
+    "2d-texture-churn": {
+      "scene": "2D:TextureSwitching",
+      "count": 2500,
+      "dimension": "2d"
+    },
+    "2d-draw-calls": {
+      "scene": "2D:DrawCallOptimization",
+      "count": 8000,
+      "dimension": "2d"
+    }
+  }
+}

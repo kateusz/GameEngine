@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Numerics;
 using Engine.Platform.SilkNet;
 using Engine.Renderer.Textures;
+using Engine.Renderer.Textures.Compression;
 using Silk.NET.OpenGL;
 using InternalFormat = Silk.NET.OpenGL.InternalFormat;
 using PixelFormat = Silk.NET.OpenGL.PixelFormat;
@@ -20,15 +22,19 @@ internal sealed class OpenGLTexture2D : Texture2D
     private readonly int _hashCode;
     private readonly InternalFormat _internalFormat;
     private readonly PixelFormat _dataFormat;
+    private readonly Vector2 _uvScale;
     private bool _disposed;
 
+    public override Vector2 UvScale => _uvScale;
+
     private OpenGLTexture2D(uint rendererId, int width, int height, InternalFormat internalFormat,
-        PixelFormat dataFormat)
+        PixelFormat dataFormat, Vector2 uvScale)
     {
         _rendererId = rendererId;
         _hashCode = rendererId.GetHashCode();
         _internalFormat = internalFormat;
         _dataFormat = dataFormat;
+        _uvScale = uvScale;
 
         Width = width;
         Height = height;
@@ -37,7 +43,8 @@ internal sealed class OpenGLTexture2D : Texture2D
     }
 
     private OpenGLTexture2D(string path, uint rendererId, int width, int height, InternalFormat internalFormat,
-        PixelFormat dataFormat) : this(rendererId, width, height, internalFormat, dataFormat)
+        PixelFormat dataFormat, Vector2 uvScale)
+        : this(rendererId, width, height, internalFormat, dataFormat, uvScale)
     {
         Path = path;
     }
@@ -54,32 +61,43 @@ internal sealed class OpenGLTexture2D : Texture2D
             decoded.DataFormat);
     }
 
-    public static Texture2D CreateFromRgba(byte[] rgba, int width, int height)
+    public static Texture2D CreateCompressed(string path, BcImage image)
     {
-        return UploadTexture(string.Empty, rgba, width, height, InternalFormat.Rgba8, PixelFormat.Rgba,
-            generateMipmaps: false);
-    }
+        if (!BcGlInternalFormat.TryGet(image.Format, out var internalFormat))
+            throw new NotSupportedException(
+                $"OpenGL does not support compressed format {image.Format} for texture: {path}");
 
-    private static Texture2D UploadTexture(string path, byte[] data, int width, int height,
-        InternalFormat internalFormat, PixelFormat dataFormat, bool generateMipmaps = true)
-    {
         var handle = SilkNetContext.GL.GenTexture();
         OpenGLDebug.CheckError(SilkNetContext.GL, "GenTexture");
 
-        SilkNetContext.GL.ActiveTexture(TextureUnit.Texture0);
-        SilkNetContext.GL.BindTexture(TextureTarget.Texture2D, handle);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "BindTexture(Texture2D)");
-
-        unsafe
+        try
         {
-            fixed (byte* ptr = data)
+            SilkNetContext.GL.ActiveTexture(TextureUnit.Texture0);
+            SilkNetContext.GL.BindTexture(TextureTarget.Texture2D, handle);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "BindTexture(Texture2D)");
+
+            for (var i = 0; i < image.Mips.Length; i++)
             {
-                SilkNetContext.GL.TexImage2D(TextureTarget.Texture2D, 0, internalFormat, (uint)width,
-                    (uint)height, 0, dataFormat, PixelType.UnsignedByte, ptr);
-                OpenGLDebug.CheckError(SilkNetContext.GL, "TexImage2D");
+                var mip = image.Mips[i];
+                unsafe
+                {
+                    fixed (byte* ptr = mip.Blocks)
+                    {
+                        SilkNetContext.GL.CompressedTexImage2D(
+                            TextureTarget.Texture2D,
+                            i,
+                            internalFormat,
+                            (uint)mip.Width,
+                            (uint)mip.Height,
+                            0,
+                            (uint)mip.Blocks.Length,
+                            in *ptr);
+                        OpenGLDebug.CheckError(SilkNetContext.GL, "CompressedTexImage2D");
+                    }
+                }
             }
 
-            var minFilter = generateMipmaps
+            var minFilter = image.Mips.Length > 1
                 ? TextureMinFilter.LinearMipmapLinear
                 : TextureMinFilter.Linear;
             SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter,
@@ -94,23 +112,97 @@ internal sealed class OpenGLTexture2D : Texture2D
                 (int)TextureWrapMode.Repeat);
             OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(wrap modes)");
 
-            if (generateMipmaps)
-            {
-                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureBaseLevel, 0);
-                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMaxLevel, 10);
-                OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(mipmap levels)");
+            SilkNetContext.GL.TexParameter(TextureTarget.Texture2D,
+                (TextureParameterName)0x84FE, 16.0f);
 
-                SilkNetContext.GL.GenerateMipmap(TextureTarget.Texture2D);
-                OpenGLDebug.CheckError(SilkNetContext.GL, "GenerateMipmap");
+            var uvScale = new Vector2(
+                image.SourceWidth / (float)image.GpuWidth,
+                image.SourceHeight / (float)image.GpuHeight);
+            return new OpenGLTexture2D(path, handle, image.SourceWidth, image.SourceHeight, internalFormat,
+                PixelFormat.Rgba, uvScale)
+            {
+                NormalTangentZReconstruct = image.IsNormal && image.Format == BcGpuFormat.Bc5
+            };
+        }
+        catch
+        {
+            SilkNetContext.GL.DeleteTexture(handle);
+            throw;
+        }
+    }
+
+    public static Texture2D CreateFromRgba(byte[] rgba, int width, int height)
+    {
+        return UploadTexture(string.Empty, rgba, width, height, InternalFormat.Rgba8, PixelFormat.Rgba,
+            generateMipmaps: false);
+    }
+
+    public static Texture2D CreateFromRgba(byte[] rgba, int width, int height, bool sRgb, bool generateMipmaps,
+        string path = "")
+    {
+        var internalFormat = sRgb ? InternalFormat.Srgb8Alpha8 : InternalFormat.Rgba8;
+        return UploadTexture(path, rgba, width, height, internalFormat, PixelFormat.Rgba, generateMipmaps);
+    }
+
+    private static Texture2D UploadTexture(string path, byte[] data, int width, int height,
+        InternalFormat internalFormat, PixelFormat dataFormat, bool generateMipmaps = true)
+    {
+        var handle = SilkNetContext.GL.GenTexture();
+        OpenGLDebug.CheckError(SilkNetContext.GL, "GenTexture");
+
+        try
+        {
+            SilkNetContext.GL.ActiveTexture(TextureUnit.Texture0);
+            SilkNetContext.GL.BindTexture(TextureTarget.Texture2D, handle);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "BindTexture(Texture2D)");
+
+            unsafe
+            {
+                fixed (byte* ptr = data)
+                {
+                    SilkNetContext.GL.TexImage2D(TextureTarget.Texture2D, 0, internalFormat, (uint)width,
+                        (uint)height, 0, dataFormat, PixelType.UnsignedByte, ptr);
+                    OpenGLDebug.CheckError(SilkNetContext.GL, "TexImage2D");
+                }
+
+                var minFilter = generateMipmaps
+                    ? TextureMinFilter.LinearMipmapLinear
+                    : TextureMinFilter.Linear;
+                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMinFilter,
+                    (int)minFilter);
+                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMagFilter,
+                    (int)TextureMagFilter.Linear);
+                OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(filters)");
+
+                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapS,
+                    (int)TextureWrapMode.Repeat);
+                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureWrapT,
+                    (int)TextureWrapMode.Repeat);
+                OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(wrap modes)");
+
+                if (generateMipmaps)
+                {
+                    SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureBaseLevel, 0);
+                    SilkNetContext.GL.TexParameter(TextureTarget.Texture2D, TextureParameterName.TextureMaxLevel, 10);
+                    OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(mipmap levels)");
+
+                    SilkNetContext.GL.GenerateMipmap(TextureTarget.Texture2D);
+                    OpenGLDebug.CheckError(SilkNetContext.GL, "GenerateMipmap");
+                }
+
+                // Anisotropic filtering for sharp textures at oblique angles
+                SilkNetContext.GL.TexParameter(TextureTarget.Texture2D,
+                    (TextureParameterName)0x84FE, 16.0f); // GL_TEXTURE_MAX_ANISOTROPY_EXT
             }
 
-            // Anisotropic filtering for sharp textures at oblique angles
-            SilkNetContext.GL.TexParameter(TextureTarget.Texture2D,
-                (TextureParameterName)0x84FE, 16.0f); // GL_TEXTURE_MAX_ANISOTROPY_EXT
+            return new OpenGLTexture2D(path, handle, width, height, internalFormat,
+                dataFormat == PixelFormat.Bgra ? PixelFormat.Rgba : dataFormat, Vector2.One);
         }
-
-        return new OpenGLTexture2D(path, handle, width, height, internalFormat,
-            dataFormat == PixelFormat.Bgra ? PixelFormat.Rgba : dataFormat);
+        catch
+        {
+            SilkNetContext.GL.DeleteTexture(handle);
+            throw;
+        }
     }
 
     public override void Bind(int slot = 0)
@@ -180,20 +272,7 @@ internal sealed class OpenGLTexture2D : Texture2D
         SilkNetContext.GL.TexParameter(GLEnum.Texture2D, GLEnum.TextureWrapT, (int)GLEnum.Repeat);
         OpenGLDebug.CheckError(SilkNetContext.GL, "TexParameter(wrap modes) in Create");
 
-        return new OpenGLTexture2D(rendererId, width, height, internalFormat, dataFormat);
-    }
-
-    /// <summary>
-    /// Wraps an existing GPU texture (e.g. a generated BRDF LUT) into the Texture2D abstraction.
-    /// The wrapper takes ownership of the handle — disposal deletes it.
-    /// </summary>
-    internal static Texture2D CreateFromHandle(uint rendererId, int width, int height,
-        InternalFormat internalFormat = InternalFormat.Rgba16f)
-    {
-        if (rendererId == 0)
-            throw new ArgumentException("Cannot wrap a null texture handle", nameof(rendererId));
-
-        return new OpenGLTexture2D(rendererId, width, height, internalFormat, PixelFormat.Rgba);
+        return new OpenGLTexture2D(rendererId, width, height, internalFormat, dataFormat, Vector2.One);
     }
 
     public override bool Equals(object? obj)

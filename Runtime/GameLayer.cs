@@ -8,6 +8,7 @@ using Engine.Renderer.Pipeline;
 using Engine.Scene;
 using Engine.Scene.Serializer;
 using Serilog;
+using Engine.Project;
 
 namespace Runtime;
 

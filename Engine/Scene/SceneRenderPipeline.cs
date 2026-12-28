@@ -9,6 +9,7 @@ using Engine.Scene.Systems;
 using SceneComponents;
 using SceneComponents.Rendering;
 using Serilog;
+using Engine.Project;
 
 namespace Engine.Scene;
 

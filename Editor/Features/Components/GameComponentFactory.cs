@@ -5,6 +5,7 @@ using Editor.Features.History.Commands;
 using Editor.Features.Scripting;
 using Engine.Scripting;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Features.Components;
 

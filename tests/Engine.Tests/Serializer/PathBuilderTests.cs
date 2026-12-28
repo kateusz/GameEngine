@@ -1,6 +1,7 @@
 using Engine.Core;
 using NSubstitute;
 using Shouldly;
+using Engine.Project;
 
 namespace Engine.Tests.Serializer;
 
@@ -83,16 +84,6 @@ public class PathBuilderTests : IDisposable
 
         var expected = Path.GetFullPath(Path.Combine(GameAssets, "textures/player.png"));
         result.ShouldBe(expected);
-    }
-
-    [Fact]
-    public void Build_delegates_to_Resolve()
-    {
-        var context = Substitute.For<IProjectContext>();
-        context.AssetsPath.Returns(GameAssets);
-        PathBuilder.UseProjectContext(context);
-
-        PathBuilder.Build("sprites/icon.png").ShouldBe(PathBuilder.Resolve("sprites/icon.png"));
     }
 
     [Fact]

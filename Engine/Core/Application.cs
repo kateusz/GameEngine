@@ -1,10 +1,12 @@
 using Audio;
-using Engine.Core.Input;
+using Engine.Input;
 using Engine.Core.Window;
 using Engine.Events.Input;
 using Engine.Events.Window;
 using Engine.Renderer;
 using Engine.Renderer.Pipeline;
+using Engine.Renderer.Shaders;
+using Engine.Renderer.Textures;
 using Input;
 using Serilog;
 
@@ -17,6 +19,8 @@ public abstract class Application : IApplication
     private readonly IGameWindow _gameWindow;
     private readonly IRendererAPI _rendererApi;
     private readonly IGraphics2D _graphics2D;
+    private readonly ITextureFactory _textureFactory;
+    private readonly IShaderFactory _shaderFactory;
     private readonly IFrameCompositor? _frameCompositor;
     private readonly IAudio _audio;
     private readonly KeyboardInputState? _keyboardState;
@@ -31,6 +35,8 @@ public abstract class Application : IApplication
         IRendererAPI rendererApi,
         IGraphics2D graphics2D,
         IAudio audio,
+        ITextureFactory textureFactory,
+        IShaderFactory shaderFactory,
         IFrameCompositor? frameCompositor = null,
         ILayer? inputOverlay = null,
         IKeyboardInput? keyboardInput = null,
@@ -39,6 +45,8 @@ public abstract class Application : IApplication
         _gameWindow = gameWindow;
         _rendererApi = rendererApi;
         _graphics2D = graphics2D;
+        _textureFactory = textureFactory;
+        _shaderFactory = shaderFactory;
         _audio = audio;
         _frameCompositor = frameCompositor;
         _keyboardState = keyboardInput as KeyboardInputState;
@@ -176,6 +184,9 @@ public abstract class Application : IApplication
 
         _layersStack.Clear();
         _graphics2D?.Dispose();
+        _shaderFactory.Dispose();
+        _textureFactory.Dispose();
         _audio.Dispose();
+        _inputSystem?.Dispose();
     }
 }

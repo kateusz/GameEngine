@@ -1,6 +1,7 @@
 using Editor.Publisher;
 using Engine.Core;
 using Shouldly;
+using Engine.Project;
 
 namespace Editor.Tests.Publisher;
 

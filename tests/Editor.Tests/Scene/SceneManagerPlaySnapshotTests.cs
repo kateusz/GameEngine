@@ -5,6 +5,7 @@ using Engine.Core;
 using Engine.Scene;
 using Engine.Scene.Serializer;
 using NSubstitute;
+using Engine.Project;
 
 namespace Editor.Tests.Scene;
 

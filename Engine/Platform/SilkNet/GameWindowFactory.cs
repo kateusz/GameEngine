@@ -1,0 +1,21 @@
+using Engine.Core.Window;
+using Engine.Renderer;
+using Silk.NET.Windowing;
+
+namespace Engine.Platform.SilkNet;
+
+internal sealed class GameWindowFactory(
+    IRendererApiConfig apiConfig,
+    IWindow window,
+    IGraphicsContext graphicsContext,
+    IRendererAPI rendererApi) : IGameWindowFactory
+{
+    public IGameWindow Create()
+    {
+        return apiConfig.Type switch
+        {
+            ApiType.SilkNet => new SilkNetGameWindow(window, graphicsContext, rendererApi),
+            _ => throw new NotSupportedException($"Unsupported Render API type: {apiConfig.Type}")
+        };
+    }
+}

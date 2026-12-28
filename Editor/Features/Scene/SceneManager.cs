@@ -8,6 +8,7 @@ using Engine.Scene;
 using Engine.Scene.Serializer;
 using Engine.Scripting;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Features.Scene;
 
@@ -86,7 +87,7 @@ public class SceneManager(
 
         if (string.IsNullOrEmpty(EditorScenePath))
         {
-            var sceneDir = PathBuilder.Build("scenes");
+            var sceneDir = PathBuilder.Resolve("scenes");
             Directory.CreateDirectory(sceneDir);
             EditorScenePath = Path.Combine(sceneDir, $"{sceneContext.ActiveScene!.Name}.scene");
         }

@@ -10,45 +10,58 @@ namespace Engine.Platform.OpenGL;
 internal sealed class OpenGLShader : IShader
 {
     private uint _handle;
-    private readonly Dictionary<string, int> _uniformLocations;
+    private readonly Dictionary<string, int> _uniformLocations = new();
+#if DEBUG
+    private readonly HashSet<string> _missingUniforms = new();
+#endif
     private bool _disposed;
+
+    internal uint RendererId => _handle;
 
     public OpenGLShader(string vertPath, string fragPath)
     {
-        var vertex = LoadShader(ShaderType.VertexShader, vertPath);
-        var fragment = LoadShader(ShaderType.FragmentShader, fragPath);
-
-        _handle = SilkNetContext.GL.CreateProgram();
-        OpenGLDebug.CheckError(SilkNetContext.GL, "CreateProgram");
-
-        SilkNetContext.GL.AttachShader(_handle, vertex);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "AttachShader(vertex)");
-        SilkNetContext.GL.AttachShader(_handle, fragment);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "AttachShader(fragment)");
-
-        SilkNetContext.GL.LinkProgram(_handle);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "LinkProgram");
-
-        SilkNetContext.GL.GetProgram(_handle, GLEnum.LinkStatus, out var status);
-        if (status == 0)
+        uint vertex = 0;
+        uint fragment = 0;
+        try
         {
-            throw new InvalidOperationException($"Program failed to link with error: {SilkNetContext.GL.GetProgramInfoLog(_handle)}");
+            vertex = LoadShader(ShaderType.VertexShader, vertPath);
+            fragment = LoadShader(ShaderType.FragmentShader, fragPath);
+
+            _handle = SilkNetContext.GL.CreateProgram();
+            OpenGLDebug.CheckError(SilkNetContext.GL, "CreateProgram");
+
+            SilkNetContext.GL.AttachShader(_handle, vertex);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "AttachShader(vertex)");
+            SilkNetContext.GL.AttachShader(_handle, fragment);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "AttachShader(fragment)");
+
+            SilkNetContext.GL.LinkProgram(_handle);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "LinkProgram");
+
+            SilkNetContext.GL.GetProgram(_handle, GLEnum.LinkStatus, out var status);
+            if (status == 0)
+            {
+                throw new InvalidOperationException($"Program failed to link with error: {SilkNetContext.GL.GetProgramInfoLog(_handle)}");
+            }
+
+            SilkNetContext.GL.GetProgram(_handle, ProgramPropertyARB.ActiveUniforms, out var numberOfUniforms);
+
+            for (uint i = 0; i < numberOfUniforms; i++)
+            {
+                var key = SilkNetContext.GL.GetActiveUniform(_handle, i, out _, out _);
+                var location = SilkNetContext.GL.GetUniformLocation(_handle, key);
+                _uniformLocations.Add(key, location);
+            }
         }
-
-        SilkNetContext.GL.DeleteShader(vertex);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "DeleteShader(vertex)");
-        SilkNetContext.GL.DeleteShader(fragment);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "DeleteShader(fragment)");
-
-        _uniformLocations = new Dictionary<string, int>();
-
-        SilkNetContext.GL.GetProgram(_handle, ProgramPropertyARB.ActiveUniforms, out var numberOfUniforms);
-
-        for (uint i = 0; i < numberOfUniforms; i++)
+        catch
         {
-            var key = SilkNetContext.GL.GetActiveUniform(_handle, i, out _, out _);
-            var location = SilkNetContext.GL.GetUniformLocation(_handle, key);
-            _uniformLocations.Add(key, location);
+            Dispose();
+            throw;
+        }
+        finally
+        {
+            DeleteShaderIfNeeded(vertex);
+            DeleteShaderIfNeeded(fragment);
         }
     }
 
@@ -64,45 +77,34 @@ internal sealed class OpenGLShader : IShader
         OpenGLDebug.CheckError(SilkNetContext.GL, "UseProgram(0)");
     }
 
-    // The shader sources provided with this project use hardcoded layout(location)-s. If you want to do it dynamically,
-    // you can omit the layout(location=X) lines in the vertex shader, and use this in VertexAttribPointer instead of the hardcoded values.
-    public int GetAttribLocation(string attribName) => SilkNetContext.GL.GetAttribLocation(_handle, attribName);
-
-    /// <summary>
-    /// Set a uniform int on this shader.
-    /// </summary>
-    /// <param name="name">The name of the uniform</param>
-    /// <param name="data">The data to set</param>
     public void SetInt(string name, int data)
     {
-        var location = ResolveUniformLocation(name);
-        if (location < 0) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
         SilkNetContext.GL.Uniform1(location, data);
     }
 
     public void SetIntArray(string name, int[] values, uint count)
     {
-        if (!_uniformLocations.TryGetValue(name, out _)) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
-        SilkNetContext.GL.Uniform1(_uniformLocations[name], values);
+        SilkNetContext.GL.Uniform1(location, values);
     }
-
-    public void UploadUniformIntArray(string name, int[] values, uint count) =>
-        SetIntArray(name, values, count);
 
     public void SetFloat(string name, float data)
     {
-        var location = ResolveUniformLocation(name);
-        if (location < 0) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
         SilkNetContext.GL.Uniform1(location, data);
     }
 
     public void SetMat4(string name, Matrix4x4 data)
     {
-        var location = ResolveUniformLocation(name);
-        if (location < 0) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
         var matrix = MemoryMarshal.CreateReadOnlySpan(ref data.M11, 16);
         SilkNetContext.GL.UniformMatrix4(location, true, matrix);
@@ -114,10 +116,8 @@ internal sealed class OpenGLShader : IShader
         if (matrices.Length == 0)
             return;
 
-        var location = ResolveUniformLocation($"{name}[0]");
-        if (location < 0)
-            location = ResolveUniformLocation(name);
-        if (location < 0)
+        if (!TryGetUniformLocation($"{name}[0]", out var location) &&
+            !TryGetUniformLocation(name, out location))
             return;
 
         SilkNetContext.GL.UseProgram(_handle);
@@ -127,18 +127,30 @@ internal sealed class OpenGLShader : IShader
 
     public void SetFloat3(string name, Vector3 data)
     {
-        var location = ResolveUniformLocation(name);
-        if (location < 0) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
         SilkNetContext.GL.Uniform3(location, data);
     }
 
     public void SetFloat4(string name, Vector4 data)
     {
-        var location = ResolveUniformLocation(name);
-        if (location < 0) return;
+        if (!TryGetUniformLocation(name, out var location))
+            return;
         SilkNetContext.GL.UseProgram(_handle);
         SilkNetContext.GL.Uniform4(location, data);
+    }
+
+    private bool TryGetUniformLocation(string name, out int location)
+    {
+        location = ResolveUniformLocation(name);
+        if (location >= 0)
+            return true;
+#if DEBUG
+        if (_missingUniforms.Add(name))
+            Debug.WriteLine($"Missing shader uniform '{name}'");
+#endif
+        return false;
     }
 
     private int ResolveUniformLocation(string name)
@@ -158,17 +170,34 @@ internal sealed class OpenGLShader : IShader
 
         var handle = SilkNetContext.GL.CreateShader(type);
         OpenGLDebug.CheckError(SilkNetContext.GL, $"CreateShader({type})");
-        SilkNetContext.GL.ShaderSource(handle, src);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "ShaderSource");
-        SilkNetContext.GL.CompileShader(handle);
-        OpenGLDebug.CheckError(SilkNetContext.GL, "CompileShader");
-        var infoLog = SilkNetContext.GL.GetShaderInfoLog(handle);
-        if (!string.IsNullOrWhiteSpace(infoLog))
+        try
         {
-            throw new InvalidOperationException($"Error compiling shader of type {type}, failed with error {infoLog}");
-        }
+            SilkNetContext.GL.ShaderSource(handle, src);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "ShaderSource");
+            SilkNetContext.GL.CompileShader(handle);
+            OpenGLDebug.CheckError(SilkNetContext.GL, "CompileShader");
+            var infoLog = SilkNetContext.GL.GetShaderInfoLog(handle);
+            if (!string.IsNullOrWhiteSpace(infoLog))
+            {
+                throw new InvalidOperationException(
+                    $"Error compiling shader of type {type}, failed with error {infoLog}");
+            }
 
-        return handle;
+            return handle;
+        }
+        catch
+        {
+            DeleteShaderIfNeeded(handle);
+            throw;
+        }
+    }
+
+    private static void DeleteShaderIfNeeded(uint handle)
+    {
+        if (handle == 0)
+            return;
+
+        SilkNetContext.GL.DeleteShader(handle);
     }
 
     /// <summary>

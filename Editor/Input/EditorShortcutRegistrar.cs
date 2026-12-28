@@ -12,6 +12,7 @@ using Engine.Core;
 using Engine.Scene;
 using Input;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Input;
 

@@ -80,11 +80,12 @@ GameEngine/
 │   └── Systems/         # ISystem, SystemManager (priority-sorted execution)
 ├── Engine/              # Core runtime
 │   ├── Core/            # Application, Layer stack, DI setup, Input, Window
-│   ├── Renderer/        # 2D graphics, renderer API, batching, cameras
-│   ├── Scene/           # Scene, Components (14 types), Systems (10 types)
-│   ├── Scripting/       # IScriptEngine, GameAssembly load/unload, script discovery
-│   └── Audio/           # IAudio loaders/utils, OpenAL integration
-├── Editor/              # Visual editor (ImGui panels, component editors)
+│   ├── Renderer/        # 2D graphics APIs, buffers, shaders, textures
+│   ├── Platform/        # OpenGL, Silk.NET windowing/input, OpenAL, Box2D backends
+│   ├── Scene/           # Scene, systems, cameras, serialization
+│   ├── Scripting/       # IScriptEngine, GameAssembly load/unload
+│   └── Audio/           # Audio loaders, playback service, effect interfaces
+├── Editor/              # Visual editor (ImGui panels, component editors, publisher)
 ├── Runtime/             # Standalone game player
 └── tests/               # Unit tests (ECS.Tests, Engine.Tests)
 ```

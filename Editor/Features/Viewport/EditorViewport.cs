@@ -19,6 +19,7 @@ using Input;
 using Math;
 using SceneComponents.Camera;
 using Ui.ImGui;
+using Engine.Project;
 
 namespace Editor.Features.Viewport;
 
@@ -48,6 +49,7 @@ public sealed class EditorViewport(
     private readonly Dictionary<int, Entity> _entityById = [];
     private readonly HashSet<int> _pressedMouseButtons = [];
     private readonly HashSet<KeyCodes> _pressedKeys = [];
+    private bool _disposed;
 
     private Action<IScene> _sceneChangedHandler = null!;
 
@@ -74,6 +76,10 @@ public sealed class EditorViewport(
 
     public void Dispose()
     {
+        if (_disposed)
+            return;
+
+        _disposed = true;
         sceneContext.SceneChanged -= _sceneChangedHandler;
         _frameBuffer?.Dispose();
     }
@@ -109,9 +115,9 @@ public sealed class EditorViewport(
 
         PickHoveredEntity();
 
-        var dropValidator = DragDropDrawer.CreateExtensionValidator([".scene"], checkFileExists: false);
-        DragDropDrawer.HandleFileDropTarget(DragDropDrawer.ContentBrowserItemPayload, dropValidator,
-            onDropped: path => sceneLoadService.Request(PathBuilder.Build(path)));
+        DragDropDrawer.HandleFileDropTarget(DragDropDrawer.ContentBrowserItemPayload,
+            path => DragDropDrawer.HasValidExtension(path, ".scene"),
+            onDropped: path => sceneLoadService.Request(PathBuilder.Resolve(path)));
 
         if (ImGui.IsWindowHovered())
             HandleViewportInput();
@@ -235,7 +241,7 @@ public sealed class EditorViewport(
                 if (sceneContext.ActiveScene is { } scene)
                 {
                     scene.UpdateWorldTransforms();
-                    var view = CameraViews.From(_editorCamera);
+                    var view = new SceneView(_editorCamera.GetViewProjectionMatrix(), _editorCamera.GetPosition());
                     SceneRenderPipeline.RenderScene(scene.Context, graphics2D, textureFactory, view);
                     RenderEditor2DOverlays(scene.Context, view);
                 }

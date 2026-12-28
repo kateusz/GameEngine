@@ -8,6 +8,7 @@ using Engine.Scene;
 using Engine.Scene.Serializer;
 using Engine.Scripting;
 using NSubstitute;
+using Engine.Project;
 
 namespace Editor.Tests.Scene;
 

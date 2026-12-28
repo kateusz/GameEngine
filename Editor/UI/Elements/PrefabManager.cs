@@ -5,6 +5,7 @@ using Engine.Core;
 using Engine.Scene;
 using Engine.Scene.Serializer;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.UI.Elements;
 

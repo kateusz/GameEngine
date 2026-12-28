@@ -27,7 +27,4 @@ public static class CameraViews
             new Vector3(transform.M41, transform.M42, transform.M43));
         return true;
     }
-
-    public static SceneView From(IViewCamera camera) =>
-        new(camera.GetViewProjectionMatrix(), camera.GetPosition());
 }

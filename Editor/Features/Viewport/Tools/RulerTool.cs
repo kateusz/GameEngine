@@ -28,7 +28,7 @@ public class RulerTool : IViewportTool
         _hasStartPoint = false;
     }
 
-    public void OnMouseDown(Vector2 mousePos, Vector2[] viewportBounds, IViewCamera camera)
+    public void OnMouseDown(Vector2 mousePos, Vector2[] viewportBounds, EditorCamera camera)
     {
         // Start new measurement
         var worldPos = ViewportCoordinateConverter.ScreenToWorld2D(mousePos, viewportBounds, camera.GetViewProjectionMatrix());
@@ -39,7 +39,7 @@ public class RulerTool : IViewportTool
         _isMeasuring = true;
     }
 
-    public void OnMouseMove(Vector2 mousePos, Vector2[] viewportBounds, IViewCamera camera)
+    public void OnMouseMove(Vector2 mousePos, Vector2[] viewportBounds, EditorCamera camera)
     {
         if (!_isMeasuring)
             return;
@@ -48,7 +48,7 @@ public class RulerTool : IViewportTool
         if (endPos is not null) _endPoint = endPos.Value;
     }
 
-    public void OnMouseUp(Vector2 mousePos, Vector2[] viewportBounds, IViewCamera camera)
+    public void OnMouseUp(Vector2 mousePos, Vector2[] viewportBounds, EditorCamera camera)
     {
         // End measurement
         _isMeasuring = false;
@@ -64,7 +64,7 @@ public class RulerTool : IViewportTool
         _hasStartPoint = false;
     }
 
-    public void Render(Vector2[] viewportBounds, IViewCamera camera)
+    public void Render(Vector2[] viewportBounds, EditorCamera camera)
     {
         if (!_hasStartPoint)
             return;

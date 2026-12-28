@@ -27,7 +27,7 @@ public static class ImGuizmoGizmo
         TransformComponent transform,
         Entity entity,
         Vector2[] viewportBounds,
-        IViewCamera camera,
+        EditorCamera camera,
         IEditorHistory history,
         ISceneContext sceneContext)
     {

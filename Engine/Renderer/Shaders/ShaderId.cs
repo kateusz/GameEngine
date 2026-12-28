@@ -1,0 +1,7 @@
+namespace Engine.Renderer.Shaders;
+
+public enum ShaderId
+{
+    Texture,
+    Line
+}

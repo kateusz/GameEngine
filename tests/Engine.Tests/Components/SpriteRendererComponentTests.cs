@@ -4,6 +4,7 @@ using Engine.Scene;
 using NSubstitute;
 using SceneComponents.Rendering;
 using Shouldly;
+using Engine.Project;
 
 namespace Engine.Tests.Components;
 

@@ -4,6 +4,7 @@ using Engine.Audio;
 using Engine.Core;
 using Serilog;
 using Silk.NET.OpenAL;
+using Engine.Project;
 
 namespace Engine.Platform.OpenAL;
 
@@ -11,7 +12,7 @@ internal sealed unsafe class OpenALAudioEngine(AL al, ALContext alc, IAudioEffec
 {
     private static readonly ILogger Logger = Log.ForContext<OpenALAudioEngine>();
 
-    private readonly Dictionary<string, WeakReference<IAudioClip>> _loadedClips = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, IAudioClip> _loadedClips = new(StringComparer.OrdinalIgnoreCase);
     private readonly Lock _cacheLock = new();
     private readonly List<IAudioSource> _oneShots = [];
 
@@ -146,38 +147,17 @@ internal sealed unsafe class OpenALAudioEngine(AL al, ALContext alc, IAudioEffec
 
     public IAudioClip LoadAudioClip(string path)
     {
-        var normalizedPath = PathBuilder.Build(path);
+        var normalizedPath = PathBuilder.Resolve(path);
 
         lock (_cacheLock)
         {
-            if (_loadedClips.TryGetValue(normalizedPath, out var weakRef))
-            {
-                if (weakRef.TryGetTarget(out var cachedClip))
-                    return cachedClip;
-
-                _loadedClips.Remove(normalizedPath);
-            }
+            if (_loadedClips.TryGetValue(normalizedPath, out var cachedClip))
+                return cachedClip;
 
             var clip = CreateAudioClip(normalizedPath);
             clip.Load();
-            _loadedClips[normalizedPath] = new WeakReference<IAudioClip>(clip);
+            _loadedClips[normalizedPath] = clip;
             return clip;
-        }
-    }
-
-    public void UnloadAudioClip(string path)
-    {
-        var normalizedPath = PathBuilder.Build(path);
-
-        lock (_cacheLock)
-        {
-            if (!_loadedClips.TryGetValue(normalizedPath, out var weakRef))
-                return;
-
-            if (weakRef.TryGetTarget(out var clip))
-                clip.Unload();
-
-            _loadedClips.Remove(normalizedPath);
         }
     }
 
@@ -185,11 +165,8 @@ internal sealed unsafe class OpenALAudioEngine(AL al, ALContext alc, IAudioEffec
     {
         lock (_cacheLock)
         {
-            foreach (var weakRef in _loadedClips.Values)
-            {
-                if (weakRef.TryGetTarget(out var clip))
-                    clip.Unload();
-            }
+            foreach (var clip in _loadedClips.Values)
+                clip.Unload();
 
             _loadedClips.Clear();
         }

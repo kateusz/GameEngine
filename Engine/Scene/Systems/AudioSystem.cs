@@ -8,6 +8,7 @@ using Math;
 using SceneComponents;
 using SceneComponents.Audio;
 using Serilog;
+using Engine.Project;
 
 namespace Engine.Scene.Systems;
 
@@ -244,7 +245,7 @@ internal sealed class AudioSystem(
 
         try
         {
-            var fullPath = PathBuilder.Build(clipPath);
+            var fullPath = PathBuilder.Resolve(clipPath);
             var clip = audio.LoadAudioClip(fullPath);
             runtimeState.Clip = clip;
             runtimeState.LoadedClipPath = clipPath;

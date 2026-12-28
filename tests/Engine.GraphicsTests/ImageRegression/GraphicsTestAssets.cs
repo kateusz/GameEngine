@@ -1,5 +1,6 @@
 using Engine.Core;
 using NSubstitute;
+using Engine.Project;
 
 namespace Engine.GraphicsTests.ImageRegression;
 

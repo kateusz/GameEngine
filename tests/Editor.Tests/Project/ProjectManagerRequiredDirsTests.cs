@@ -7,6 +7,7 @@ using Engine.Scene.Serializer;
 using Engine.Scripting;
 using NSubstitute;
 using Shouldly;
+using Engine.Project;
 
 namespace Editor.Tests.Project;
 

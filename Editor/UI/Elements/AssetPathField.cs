@@ -2,6 +2,7 @@ using Editor.AssetPicker;
 using Editor.UI.Constants;
 using Editor.UI.Drawers;
 using Engine.Core;
+using Engine.Project;
 
 namespace Editor.UI.Elements;
 

@@ -7,6 +7,7 @@ using Engine.Core;
 using Engine.Core.Window;
 using ImGuiNET;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Features.Project;
 

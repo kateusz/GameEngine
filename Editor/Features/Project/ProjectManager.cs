@@ -3,6 +3,7 @@ using Editor.Features.Settings;
 using Editor.Features.Scripting;
 using Engine.Core;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Features.Project;
 

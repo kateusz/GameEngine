@@ -61,11 +61,11 @@ Also read the closest existing code for that subsystem. Proposals extend what is
 
 **Classify on three axes before asking anything:**
 
-1. **2D, 3D, or both.** Today the 2D path is a sprite batch with the depth test off. The 3D path is forward shading of static meshes with the depth test on. One `SceneView` per `RenderScene`. 2D and 3D do not share depth. Sprites run to completion, then the 3D sequence runs.
+1. **Render path.** Today the 2D path is a sprite batch with the depth test off. One `SceneView` per `RenderScene`.
 2. **Who uses it.** A built-in engine component, a game scripting API, or an editor-only tool.
 3. **Where the data lives.** A component on an entity, an asset, system state, or a serialized scene.
 
-If the idea needs something the engine does not have, say so immediately and split the work. Examples: 3D physics, a parent/child hierarchy, a deferred pipeline, a separate 2D camera and 3D camera inside one `RenderScene`. State what fits now and what the missing engine capability is. Brainstorm only the piece that fits, unless the user chooses to design the missing capability first.
+If the idea needs something the engine does not have, say so immediately and split the work. Examples: a parent/child hierarchy the current scene does not support, a deferred pipeline, a second camera path inside one `RenderScene`. State what fits now and what the missing engine capability is. Brainstorm only the piece that fits, unless the user chooses to design the missing capability first.
 
 If the request is several independent subsystems, split them before detail questions. Each piece gets its own `docs/specs/{name}/`. Brainstorm the first piece only.
 
@@ -74,7 +74,7 @@ If the request is several independent subsystems, split them before detail quest
 One question per message. Prefer multiple choice. Ask the next question in this list that is not already settled by the request or the classification:
 
 1. What problem this solves, and what success looks like
-2. 2D, 3D, or both — and whether the current depth policy and pass order may change
+2. Whether the current 2D depth policy and pass order may change
 3. Hot frame path, or editor time
 4. Whether the state must be saved in the scene and survive load
 5. Whether Runtime without ImGui must do this
@@ -89,7 +89,7 @@ Propose 2–3 approaches that are real choices in this architecture. Typical for
 - Component + system, or a scripting API
 - Extend `SceneRenderPipeline`, or add a pass
 - Data on a component, or an asset
-- One path shared by 2D and 3D, or a separate path
+- Extend the existing 2D batch, or add a separate pass
 
 Present them in one message using this structure:
 
@@ -130,7 +130,7 @@ Record the proposal in the design even if it is optional. If the only faster ver
 
 ## OpenGL standards
 
-Any design that touches rendering, shaders, meshes, textures, framebuffers, or GL state must follow established OpenGL practice.
+Any design that touches rendering, shaders, textures, framebuffers, or GL state must follow established OpenGL practice.
 
 Before locking that part of the design, check it against [LearnOpenGL](https://learnopengl.com/) and the same practices in other solid OpenGL references (core-profile material for OpenGL 3.3+). Confirm the design matches what those sources show for the topic: buffer and vertex-array setup, shader pipeline, textures and units, framebuffer usage, coordinate spaces, and state changes.
 
@@ -169,7 +169,7 @@ Fix these inline. Do not re-review after the fix.
 2. **One feature.** One directory. If the docs describe several independent subsystems, split them.
 3. **Three files agree.** The guide matches the introduction. The C# sketch matches the guide. No paragraph is copied from one file into another.
 4. **Code in the right file.** `introduction.md` has no code. `developer-guide.md` has no C#. Only `implementation.md` has C# sketches.
-5. **Engine checklist.** Editor work stays out of Runtime. OpenGL stays behind the renderer abstraction. 2D physics stays on Box2D. The 2D/3D depth policy and pass order are unchanged, or the change is explicit. Scene state that must survive save/load has a serialization step. Hot paths do not allocate per frame.
+5. **Engine checklist.** Editor work stays out of Runtime. OpenGL stays behind the renderer abstraction. 2D physics stays on Box2D. The 2D depth policy and pass order are unchanged, or the change is explicit. Scene state that must survive save/load has a serialization step. Hot paths do not allocate per frame.
 6. **Performance.** A cheap win is proposed. A performance idea that became a new subsystem is out of the recommendation.
 7. **OpenGL.** If the feature touches GL, the design matches [LearnOpenGL](https://learnopengl.com/) and equivalent references, or the divergence is named and justified.
 

@@ -3,6 +3,7 @@ using Editor.Features.Scripting;
 using Engine.Core;
 using Engine.Scripting;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Panels;
 

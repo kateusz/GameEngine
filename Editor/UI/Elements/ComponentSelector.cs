@@ -11,6 +11,7 @@ using SceneComponents.Camera;
 using SceneComponents.Physics;
 using SceneComponents.Rendering;
 using GameComponentEditor = Editor.Features.Components.GameComponentEditor;
+using Engine.Core.Window;
 
 namespace Editor.UI.Elements;
 

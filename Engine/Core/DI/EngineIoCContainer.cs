@@ -2,7 +2,7 @@ using Audio;
 using DryIoc;
 using ECS;
 using Engine.Audio;
-using Engine.Core.Input;
+using Engine.Input;
 using Engine.Core.Window;
 using Engine.Platform.OpenAL;
 using Engine.Platform.OpenAL.Effects;
@@ -25,6 +25,7 @@ using Input;
 using Scripting;
 using Silk.NET.Maths;
 using Silk.NET.Windowing;
+using Engine.Project;
 
 namespace Engine.Core.DI;
 
@@ -96,6 +97,7 @@ public static class EngineIoCContainer
 
     public static void RegisterWindowing(Container container, EngineHostOptions hostOptions)
     {
+        container.RegisterInstance(hostOptions);
         var windowOptions = WindowOptions.Default;
         windowOptions.Size = new Vector2D<int>(hostOptions.WindowWidth, hostOptions.WindowHeight);
         windowOptions.Title = hostOptions.WindowTitle;

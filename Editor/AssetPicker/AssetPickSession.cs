@@ -1,6 +1,7 @@
 using Editor.Platform;
 using Editor.UI.Drawers;
 using Engine.Core;
+using Engine.Project;
 
 namespace Editor.AssetPicker;
 

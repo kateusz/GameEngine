@@ -7,7 +7,6 @@ using Engine.Renderer.Buffers.VertexArray;
 using Engine.Renderer.Pipeline.Primitives;
 using Engine.Renderer.Shaders;
 using Engine.Renderer.Textures;
-using Engine.Scene.Cameras;
 using Math;
 
 namespace Engine.Renderer.Pipeline;
@@ -74,12 +73,6 @@ internal sealed class Graphics2D(
 
         StartBatch();
     }
-
-    public void BeginScene(Camera camera, Matrix4x4 transform) =>
-        BeginScene(Engine.Scene.Cameras.CameraViews.From(camera, transform));
-
-    public void BeginScene(IViewCamera camera) =>
-        BeginScene(Engine.Scene.Cameras.CameraViews.From(camera));
 
     public void EndScene()
     {
@@ -202,11 +195,19 @@ internal sealed class Graphics2D(
             var vector3 = new Vector3(_data.QuadVertexPositions[i].X, _data.QuadVertexPositions[i].Y,
                 _data.QuadVertexPositions[i].Z);
 
+            var texCoord = textureCoords[i];
+            if (texture != null)
+            {
+                var uv = texture.UvScale;
+                if (uv.X > 0 && uv.Y > 0)
+                    texCoord *= uv;
+            }
+
             _data.QuadVertexBufferBase[_data.CurrentVertexBufferIndex] = new QuadVertex
             {
                 Position = Vector3.Transform(vector3, transform),
                 Color = tintColor.Value,
-                TexCoord = textureCoords[i],
+                TexCoord = texCoord,
                 TexIndex = textureIndex,
                 TilingFactor = tilingFactor,
                 EntityId = entityId
@@ -413,15 +414,11 @@ internal sealed class Graphics2D(
         for (var i = 0; i < Renderer2DData.MaxTextureSlots; i++)
             samplers[i] = i;
 
-        _data.QuadShader = shaderFactory.Create(
-            PathBuilder.Resolve("assets/shaders/OpenGL/textureShader.vert"),
-            PathBuilder.Resolve("assets/shaders/OpenGL/textureShader.frag"));
+        _data.QuadShader = shaderFactory.Create(ShaderId.Texture);
         _data.QuadShader.Bind();
         _data.QuadShader.SetIntArray("u_Textures[0]", samplers, Renderer2DData.MaxTextureSlots);
 
-        _data.LineShader = shaderFactory.Create(
-            PathBuilder.Resolve("assets/shaders/OpenGL/lineShader.vert"),
-            PathBuilder.Resolve("assets/shaders/OpenGL/lineShader.frag"));
+        _data.LineShader = shaderFactory.Create(ShaderId.Line);
         _data.LineShader.Bind();
     }
 

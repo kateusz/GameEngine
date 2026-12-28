@@ -10,10 +10,11 @@ using Engine.Scripting;
 using ImGuiNET;
 using Serilog;
 using Ui.ImGui;
+using Engine.Project;
 
 namespace Editor.Panels;
 
-public class ContentBrowserPanel : IContentBrowserPanel, IDisposable
+public class ContentBrowserPanel : IDisposable
 {
     private enum CreateAssetKind { Component, System }
 

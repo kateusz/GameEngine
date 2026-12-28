@@ -3,6 +3,7 @@ using Editor.UI.Drawers;
 using Engine.Core;
 using Engine.Scene;
 using ImGuiNET;
+using Engine.Project;
 
 namespace Editor.Features.Scene;
 

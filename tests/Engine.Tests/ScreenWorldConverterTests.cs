@@ -1,5 +1,5 @@
 using System.Numerics;
-using Engine.Core.Input;
+using Engine.Input;
 using Engine.Scene.Cameras;
 using Shouldly;
 

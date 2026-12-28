@@ -1,14 +1,14 @@
 using ECS;
 using Editor.Features.Components;
 using Editor.Panels;
-using Engine.Scene.Cameras;
+using Editor.Features.Viewport;
 using GameComponentEditor = Editor.Features.Components.GameComponentEditor;
 
 namespace Editor;
 
 public class EditorPanels(
     IEnumerable<IEditorPanel> panels,
-    IContentBrowserPanel contentBrowserPanel,
+    ContentBrowserPanel contentBrowserPanel,
     RendererStatsPanel rendererStatsPanel,
     PerformanceMonitorPanel performanceMonitor,
     GameComponentEditor gameComponentEditor)

@@ -1,0 +1,7 @@
+{
+  "2d": {
+    "engineTestsFilter": "FullyQualifiedName~Graphics2DStatsTests|FullyQualifiedName~SpriteRendererComponentTests|FullyQualifiedName~SubTexture2DTests|FullyQualifiedName~PerfRunOptionsTests",
+    "graphicsTestsFilter": "FullyQualifiedName~Graphics2D",
+    "graphicsOnMacOS": false
+  }
+}

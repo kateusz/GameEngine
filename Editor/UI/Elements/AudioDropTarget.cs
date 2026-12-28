@@ -2,6 +2,7 @@ using Audio;
 using Editor.AssetPicker;
 using Engine.Core;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.UI.Elements;
 

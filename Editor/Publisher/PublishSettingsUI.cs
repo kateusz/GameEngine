@@ -7,6 +7,7 @@ using Engine.Core;
 using Engine.Platform;
 using ImGuiNET;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Publisher;
 

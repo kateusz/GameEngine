@@ -7,6 +7,7 @@ using Engine.Scene.Cameras;
 using SceneComponents;
 using SceneComponents.Camera;
 using Scripting;
+using Engine.Scene;
 
 namespace Engine.Scene.Systems;
 

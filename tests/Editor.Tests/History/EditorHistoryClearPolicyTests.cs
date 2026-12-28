@@ -5,6 +5,7 @@ using Engine.Core;
 using Engine.Scene;
 using NSubstitute;
 using Shouldly;
+using Engine.Project;
 
 namespace Editor.Tests.History;
 

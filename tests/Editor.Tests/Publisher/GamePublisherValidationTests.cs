@@ -2,6 +2,7 @@ using Editor.Publisher;
 using Engine.Core;
 using NSubstitute;
 using Shouldly;
+using Engine.Project;
 
 namespace Editor.Tests.Publisher;
 

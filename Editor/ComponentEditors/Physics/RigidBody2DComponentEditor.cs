@@ -23,5 +23,8 @@ public class RigidBody2DComponentEditor(UIPropertyRenderer propertyRenderer, IEd
             e => e.GetComponent<RigidBody2DComponent>().GravityScale,
             (e, v) => e.GetComponent<RigidBody2DComponent>().GravityScale = v,
             MultiField.SameFloat);
+        propertyRenderer.DrawPropertyField("Bullet (CCD)", entity,
+            e => e.GetComponent<RigidBody2DComponent>().IsBullet,
+            (e, v) => e.GetComponent<RigidBody2DComponent>().IsBullet = v);
     }
 }

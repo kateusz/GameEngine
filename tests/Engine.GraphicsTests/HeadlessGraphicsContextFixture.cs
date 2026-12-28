@@ -40,7 +40,7 @@ public sealed class HeadlessGraphicsContextFixture : IDisposable
         VertexArrayFactory = new VertexArrayFactory();
         VertexBufferFactory = new VertexBufferFactory();
         IndexBufferFactory = new IndexBufferFactory();
-        _textureFactory = new TextureFactory();
+        _textureFactory = new TextureFactory(new Engine.Core.DI.EngineHostOptions("test", 1, 1));
         _shaderFactory = new ShaderFactory();
         ShaderFactory = _shaderFactory;
         FrameBufferFactory = new FrameBufferFactory();

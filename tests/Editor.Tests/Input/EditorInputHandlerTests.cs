@@ -11,6 +11,7 @@ using Input;
 using NSubstitute;
 using Scripting;
 using Shouldly;
+using Engine.Project;
 
 namespace Editor.Tests.Input;
 

@@ -4,6 +4,7 @@ using Engine.Core.DI;
 using Serilog;
 using Serilog.Sinks.SystemConsole.Themes;
 using Ui.ImGui.DI;
+using Engine.Project;
 
 namespace Sandbox;
 

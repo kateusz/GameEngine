@@ -12,6 +12,7 @@ using Engine.Core;
 using Engine.Scene;
 using SceneComponents;
 using Serilog;
+using Engine.Project;
 
 namespace Editor.Features.Application;
 
@@ -30,7 +31,7 @@ public class EditorLifecycle(
     IEditorHistory history,
     IEditorViewport editorViewport,
     SceneHierarchyPanel sceneHierarchyPanel,
-    IContentBrowserPanel contentBrowserPanel,
+    ContentBrowserPanel contentBrowserPanel,
     IConsolePanel consolePanel,
     ViewportComponents viewport)
 {
@@ -110,6 +111,7 @@ public class EditorLifecycle(
 
         sceneContext.ActiveScene?.Dispose();
         editorViewport.Dispose();
+        contentBrowserPanel.Dispose();
         consolePanel?.Dispose();
     }
 
