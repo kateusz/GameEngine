@@ -1,6 +1,6 @@
 using Editor.UI.Constants;
 using Editor.UI.Drawers;
-using Engine.Project;
+using Engine.Core;
 using Engine.Scene;
 using ImGuiNET;
 

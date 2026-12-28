@@ -1,7 +1,7 @@
 using System.Numerics;
 using Editor.UI.Constants;
 using Editor.UI.Drawers;
-using Engine.Project;
+using Engine.Core;
 using ImGuiNET;
 
 namespace Editor.Features.Project;

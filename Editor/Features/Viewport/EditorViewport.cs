@@ -111,7 +111,7 @@ public sealed class EditorViewport(
 
         var dropValidator = DragDropDrawer.CreateExtensionValidator([".scene"], checkFileExists: false);
         DragDropDrawer.HandleFileDropTarget(DragDropDrawer.ContentBrowserItemPayload, dropValidator,
-            onDropped: path => sceneManager.Open(PathBuilder.Build(path)));
+            onDropped: path => sceneLoadService.Request(PathBuilder.Build(path)));
 
         if (ImGui.IsWindowHovered())
             HandleViewportInput();

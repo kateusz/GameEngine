@@ -55,7 +55,6 @@ public static class EditorIoCContainer
         container.Register<AssetThumbnailCache>(Reuse.Singleton);
         container.Register<AssetPathField>(Reuse.Singleton);
         container.Register<TextureDropTarget>(Reuse.Singleton);
-        container.Register<ModelDropTarget>(Reuse.Singleton);
         container.Register<AudioDropTarget>(Reuse.Singleton);
         container.Register<PerformanceMonitorPanel>(Reuse.Singleton);
 

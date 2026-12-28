@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Editor.AssetPicker;
 using Editor.UI.Constants;
 using Editor.UI.Drawers;
+using Engine.Core;
 using Engine.Renderer.Textures;
 using Engine.Scripting;
 using ImGuiNET;
@@ -414,7 +415,7 @@ public class ContentBrowserPanel : IContentBrowserPanel, IDisposable
             if (thumb is not null)
             {
                 _imageCache[entry] = thumb;
-                return (thumb, true);
+                return (thumb, true, false);
             }
 
             if (_imageCache.TryGetValue(entry, out var cached))

@@ -8,7 +8,7 @@ using Editor.Features.Settings;
 using Editor.Features.Viewport;
 using Editor.Panels;
 using Editor.Publisher;
-using Engine.Project;
+using Engine.Core;
 using Engine.Scene;
 using Input;
 using Serilog;

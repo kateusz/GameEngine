@@ -3,7 +3,6 @@ using BenchmarkDotNet.Order;
 using SceneComponents;
 using SceneComponents.Audio;
 using SceneComponents.Camera;
-using SceneComponents.Lighting;
 using SceneComponents.Physics;
 using SceneComponents.Rendering;
 
@@ -85,12 +84,6 @@ public class ContextViewAllocationBenchmarks
         sum += SumView<CameraComponent>();
         sum += SumView<SpriteRendererComponent, TransformComponent>();
         sum += SumView<SubTextureRendererComponent, TransformComponent>();
-        sum += SumView<ModelRendererComponent, TransformComponent>();
-        sum += SumView<AmbientLightComponent>();
-        sum += SumView<DirectionalLightComponent>();
-        sum += SumView<ModelRendererComponent, TransformComponent>();
-        sum += SumView<AmbientLightComponent>();
-        sum += SumView<DirectionalLightComponent>();
 
         return sum;
     }

@@ -13,7 +13,6 @@ using ImGuiNET;
 using SceneComponents;
 using SceneComponents.Audio;
 using SceneComponents.Camera;
-using SceneComponents.Lighting;
 using SceneComponents.Physics;
 using SceneComponents.Rendering;
 
@@ -42,15 +41,10 @@ public class SceneHierarchyPanel(
         (typeof(SubTextureRendererComponent), "Sub Texture Renderer"),
         (typeof(RigidBody2DComponent), "Rigidbody 2D"),
         (typeof(BoxCollider2DComponent), "Box Collider 2D"),
-        (typeof(ModelRendererComponent), "Model Renderer"),
         (typeof(CircleCollider2DComponent), "Circle Collider 2D"),
         (typeof(EdgeCollider2DComponent), "Edge Collider 2D"),
         (typeof(AudioSourceComponent), "Audio Source"),
         (typeof(AudioListenerComponent), "Audio Listener"),
-        (typeof(AmbientLightComponent), "Ambient Light"),
-        (typeof(DirectionalLightComponent), "Directional Light"),
-        (typeof(PointLightComponent), "Point Light"),
-        (typeof(VisibilityZoneComponent), "Visibility Zone"),
     ];
 
     private IScene _scene = null!;

@@ -1,7 +1,7 @@
 using ECS;
 using Editor.Features.History;
 using Editor.Features.Scene;
-using Engine.Project;
+using Engine.Core;
 using Engine.Scene;
 using Engine.Scene.Serializer;
 using NSubstitute;
